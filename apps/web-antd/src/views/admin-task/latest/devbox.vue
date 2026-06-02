@@ -62,18 +62,22 @@ const statusColor: Record<string, string> = {
 <template>
   <ListPageLayout>
     <template #filters>
-      <Select
-        v-model:value="selectedTenant"
-        allow-clear
-        style="width: 180px"
-        placeholder="请选择租户"
-        :options="[
-          { label: 'test01', value: 'test01' },
-          { label: 'test-0415', value: 'test-0415' },
-        ]"
-      >
-        <template #suffixIcon><Search class="size-4 text-gray-400" /></template>
-      </Select>
+      <div class="flex flex-wrap items-center gap-3">
+        <Select
+          v-model:value="selectedTenant"
+          allow-clear
+          style="width: 180px"
+          placeholder="请选择租户"
+          :options="[
+            { label: 'test01', value: 'test01' },
+            { label: 'test-0415', value: 'test-0415' },
+          ]"
+        >
+          <template #suffixIcon>
+            <Search class="size-4 text-gray-400" />
+          </template>
+        </Select>
+      </div>
     </template>
 
     <template #filterActions>
@@ -105,11 +109,13 @@ const statusColor: Record<string, string> = {
     >
       <template #bodyCell="{ column, record }">
         <template v-if="column.dataIndex === 'name'">
-          <div>
+          <div class="flex flex-col gap-0.5">
             <a class="font-medium text-blue-600 hover:text-blue-700">{{
               record.name
             }}</a>
-            <div class="text-xs text-gray-400">{{ record.taskId }}</div>
+            <div class="text-xs text-gray-400 font-mono">
+              {{ record.taskId }}
+            </div>
           </div>
         </template>
         <template v-if="column.dataIndex === 'status'">
@@ -121,9 +127,9 @@ const statusColor: Record<string, string> = {
           <Tag class="rounded-full">{{ record.type }}</Tag>
         </template>
         <template v-if="column.dataIndex === 'tenant'">
-          <div>
+          <div class="flex flex-col gap-0.5">
             <span>{{ record.tenant }}</span>
-            <span class="text-gray-400 ml-1">-</span>
+            <span class="text-xs text-gray-400">-</span>
           </div>
         </template>
         <template v-if="column.dataIndex === 'action'">

@@ -102,7 +102,15 @@ const rows = ref([
         ]"
       >
         <template #bodyCell="{ column, record }">
-          <template v-if="column.dataIndex === 'status'">
+          <template v-if="column.dataIndex === 'name'">
+            <div class="flex flex-col gap-0.5">
+              <span>{{ record.name }}</span>
+              <span class="text-xs text-gray-400 font-mono">{{
+                record.id
+              }}</span>
+            </div>
+          </template>
+          <template v-else-if="column.dataIndex === 'status'">
             <Tag :color="record.status === '运行中' ? 'success' : 'default'">
               {{ record.status }}
             </Tag>

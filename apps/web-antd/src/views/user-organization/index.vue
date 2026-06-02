@@ -176,6 +176,12 @@ const [CreateDrawer, createDrawerApi] = useVbenDrawer({
           <template v-if="column.dataIndex === 'status'">
             <Tag color="success" class="rounded-full">{{ record.status }}</Tag>
           </template>
+          <template v-if="column.dataIndex === 'tenant'">
+            <div class="flex flex-col gap-0.5">
+              <span>{{ record.tenant }}</span>
+              <span class="text-xs text-gray-400">{{ record.tenant }}</span>
+            </div>
+          </template>
           <template v-if="column.dataIndex === 'action'">
             <Space :size="0">
               <a @click="showNotify(`编辑用户 ${record.user}`)">编辑</a>

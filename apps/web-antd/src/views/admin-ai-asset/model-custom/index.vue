@@ -330,7 +330,7 @@ const rowSelection = {
             >
               {{ record.name }}
             </a>
-            <span class="text-xs text-gray-400">{{ record.id }}</span>
+            <span class="text-xs text-gray-400 font-mono">{{ record.id }}</span>
           </div>
         </template>
         <template v-else-if="column.key === 'status'">

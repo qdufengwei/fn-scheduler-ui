@@ -69,7 +69,13 @@ const resourceSpecOptions = [
 ];
 
 const inferenceColumns = [
-  { title: '', dataIndex: 'checkbox', width: 40, fixed: 'left' as const },
+  {
+    title: '',
+    dataIndex: 'checkbox',
+    width: 40,
+    fixed: 'left' as const,
+    align: 'center' as const,
+  },
   { title: '名称/ID', dataIndex: 'name', width: 200, fixed: 'left' as const },
   { title: '模型名称', dataIndex: 'modelName', width: 180 },
   { title: '推理框架', dataIndex: 'framework', width: 100 },
@@ -230,62 +236,66 @@ const handleReset = () => {
 <template>
   <ListPageLayout>
     <template #filters>
-      <Select
-        v-model:value="selectedTenant"
-        allow-clear
-        style="width: 180px"
-        placeholder="请选择租户"
-        :options="[
-          { label: 'test01', value: 'test01' },
-          { label: 'test-0415', value: 'test-0415' },
-        ]"
-      >
-        <template #suffixIcon><Search class="size-4 text-gray-400" /></template>
-      </Select>
-      <Select
-        v-model:value="statusFilter"
-        mode="multiple"
-        allow-clear
-        style="width: 160px"
-        placeholder="状态"
-        :options="statusOptions"
-        :max-tag-count="1"
-      />
-      <Select
-        v-model:value="createTimeFilter"
-        mode="multiple"
-        allow-clear
-        style="width: 120px"
-        placeholder="创建时间"
-        :options="createTimeOptions"
-        :max-tag-count="1"
-      />
-      <Select
-        v-model:value="gpuCountFilter"
-        mode="multiple"
-        allow-clear
-        style="width: 120px"
-        placeholder="GPU数量"
-        :options="gpuCountOptions"
-        :max-tag-count="1"
-      />
-      <Select
-        v-model:value="resourceSpecFilter"
-        mode="multiple"
-        allow-clear
-        style="width: 180px"
-        placeholder="资源规格"
-        :options="resourceSpecOptions"
-        :max-tag-count="1"
-      />
-      <Input
-        v-model:value="searchText"
-        placeholder="支持模糊搜索推理服务名称/ID"
-        style="width: 260px"
-        allow-clear
-      >
-        <template #prefix><Search class="size-4 text-gray-400" /></template>
-      </Input>
+      <div class="flex flex-wrap items-center gap-3">
+        <Select
+          v-model:value="selectedTenant"
+          allow-clear
+          style="width: 180px"
+          placeholder="请选择租户"
+          :options="[
+            { label: 'test01', value: 'test01' },
+            { label: 'test-0415', value: 'test-0415' },
+          ]"
+        >
+          <template #suffixIcon>
+            <Search class="size-4 text-gray-400" />
+          </template>
+        </Select>
+        <Select
+          v-model:value="statusFilter"
+          mode="multiple"
+          allow-clear
+          style="width: 160px"
+          placeholder="状态"
+          :options="statusOptions"
+          :max-tag-count="1"
+        />
+        <Select
+          v-model:value="createTimeFilter"
+          mode="multiple"
+          allow-clear
+          style="width: 120px"
+          placeholder="创建时间"
+          :options="createTimeOptions"
+          :max-tag-count="1"
+        />
+        <Select
+          v-model:value="gpuCountFilter"
+          mode="multiple"
+          allow-clear
+          style="width: 120px"
+          placeholder="GPU数量"
+          :options="gpuCountOptions"
+          :max-tag-count="1"
+        />
+        <Select
+          v-model:value="resourceSpecFilter"
+          mode="multiple"
+          allow-clear
+          style="width: 180px"
+          placeholder="资源规格"
+          :options="resourceSpecOptions"
+          :max-tag-count="1"
+        />
+        <Input
+          v-model:value="searchText"
+          placeholder="支持模糊搜索推理服务名称/ID"
+          style="width: 260px"
+          allow-clear
+        >
+          <template #prefix><Search class="size-4 text-gray-400" /></template>
+        </Input>
+      </div>
     </template>
 
     <template #filterActions>
@@ -323,6 +333,18 @@ const handleReset = () => {
       :scroll="{ x: 1700 }"
     >
       <template #bodyCell="{ column, record }">
+        <template v-if="column.dataIndex === 'name'">
+          <div class="flex flex-col gap-0.5">
+            <a class="text-blue-600">{{ record.name }}</a>
+            <span class="text-xs text-gray-400 font-mono">{{ record.id }}</span>
+          </div>
+        </template>
+        <template v-if="column.dataIndex === 'tenant'">
+          <div class="flex flex-col gap-0.5">
+            <span>{{ record.tenant }}</span>
+            <span class="text-xs text-gray-400">-</span>
+          </div>
+        </template>
         <template v-if="column.dataIndex === 'status'">
           <Tag :color="statusColor[record.status]" class="rounded-full">
             {{ record.status }}

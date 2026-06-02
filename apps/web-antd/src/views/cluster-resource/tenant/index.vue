@@ -40,9 +40,9 @@ const columns = [
       }
       return {
         children: (
-          <div>
+          <div class="flex flex-col gap-0.5">
             <span class="font-medium text-gray-800">{record.tenant}</span>
-            <span class="ml-1 text-gray-400">{record.alias}</span>
+            <span class="text-xs text-gray-400">{record.alias}</span>
           </div>
         ),
         props: { rowSpan },
@@ -454,13 +454,15 @@ const filteredDataSource = computed(() => {
     </template>
 
     <template #filters>
-      <Select
-        v-model:value="selectedTenant"
-        allow-clear
-        style="width: 200px"
-        placeholder="请选择租户"
-        :options="tenantOptions"
-      />
+      <div class="flex flex-wrap items-center gap-3">
+        <Select
+          v-model:value="selectedTenant"
+          allow-clear
+          style="width: 200px"
+          placeholder="请选择租户"
+          :options="tenantOptions"
+        />
+      </div>
     </template>
 
     <Table

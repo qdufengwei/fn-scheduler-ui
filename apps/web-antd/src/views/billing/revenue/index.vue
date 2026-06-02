@@ -193,11 +193,11 @@ const dataSource = ref([
         >
           <template #bodyCell="{ column, record }">
             <template v-if="column.dataIndex === 'tenant'">
-              <div>
+              <div class="flex flex-col gap-0.5">
                 <span class="font-medium text-gray-800">{{
                   record.tenant
                 }}</span>
-                <span class="text-gray-400 ml-1">{{ record.alias }}</span>
+                <span class="text-xs text-gray-400">{{ record.alias }}</span>
               </div>
             </template>
             <template v-if="column.dataIndex === 'usage'">

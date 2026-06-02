@@ -37,3 +37,19 @@ button[disabled],
 .ant-select[disabled] {
   pointer-events: none !important;
 }
+
+/* 表格复选框列居中对齐（全局生效） */
+.ant-table-selection-column,
+.ant-table-thead > tr > th.ant-table-selection-column {
+  text-align: center !important;
+}
+
+.ant-table-tbody > tr > td.ant-table-selection-column {
+  vertical-align: middle !important;
+  text-align: center !important;
+}
+
+.ant-table-selection-column .ant-checkbox-wrapper {
+  display: flex;
+  justify-content: center;
+}

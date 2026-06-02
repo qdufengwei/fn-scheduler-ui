@@ -36,7 +36,13 @@ const taskTypeOptions = [
 ];
 
 const columns = [
-  { title: '', dataIndex: 'checkbox', width: 40, fixed: 'left' as const },
+  {
+    title: '',
+    dataIndex: 'checkbox',
+    width: 40,
+    fixed: 'left' as const,
+    align: 'center' as const,
+  },
   { title: '名称/ID', dataIndex: 'name', width: 200, fixed: 'left' as const },
   { title: '删除时间', dataIndex: 'deleteTime', width: 180 },
   { title: '任务类型', dataIndex: 'taskType', width: 100 },
@@ -149,35 +155,39 @@ const handleReset = () => {
 <template>
   <ListPageLayout>
     <template #filters>
-      <Select
-        v-model:value="selectedTenant"
-        allow-clear
-        style="width: 180px"
-        placeholder="请选择租户"
-        :options="[
-          { label: 'test01', value: 'test01' },
-          { label: 'test-0415', value: 'test-0415' },
-        ]"
-      >
-        <template #suffixIcon><Search class="size-4 text-gray-400" /></template>
-      </Select>
-      <Select
-        v-model:value="taskTypeFilter"
-        mode="multiple"
-        allow-clear
-        style="width: 160px"
-        placeholder="任务类型"
-        :options="taskTypeOptions"
-        :max-tag-count="1"
-      />
-      <Input
-        v-model:value="searchText"
-        placeholder="支持模糊搜索任务名称/ID"
-        style="width: 260px"
-        allow-clear
-      >
-        <template #prefix><Search class="size-4 text-gray-400" /></template>
-      </Input>
+      <div class="flex flex-wrap items-center gap-3">
+        <Select
+          v-model:value="selectedTenant"
+          allow-clear
+          style="width: 180px"
+          placeholder="请选择租户"
+          :options="[
+            { label: 'test01', value: 'test01' },
+            { label: 'test-0415', value: 'test-0415' },
+          ]"
+        >
+          <template #suffixIcon>
+            <Search class="size-4 text-gray-400" />
+          </template>
+        </Select>
+        <Select
+          v-model:value="taskTypeFilter"
+          mode="multiple"
+          allow-clear
+          style="width: 160px"
+          placeholder="任务类型"
+          :options="taskTypeOptions"
+          :max-tag-count="1"
+        />
+        <Input
+          v-model:value="searchText"
+          placeholder="支持模糊搜索任务名称/ID"
+          style="width: 260px"
+          allow-clear
+        >
+          <template #prefix><Search class="size-4 text-gray-400" /></template>
+        </Input>
+      </div>
     </template>
 
     <template #filterActions>
@@ -216,18 +226,20 @@ const handleReset = () => {
     >
       <template #bodyCell="{ column, record }">
         <template v-if="column.dataIndex === 'name'">
-          <div>
+          <div class="flex flex-col gap-0.5">
             <span class="font-medium">{{ record.name }}</span>
-            <div class="text-xs text-gray-400">{{ record.taskId }}</div>
+            <span class="text-xs text-gray-400 font-mono">{{
+              record.taskId
+            }}</span>
           </div>
         </template>
         <template v-if="column.dataIndex === 'taskType'">
           <Tag class="rounded-full">{{ record.taskType }}</Tag>
         </template>
         <template v-if="column.dataIndex === 'tenant'">
-          <div>
+          <div class="flex flex-col gap-0.5">
             <span>{{ record.tenant }}</span>
-            <span class="text-gray-400 ml-1">-</span>
+            <span class="text-xs text-gray-400">{{ record.alias || '-' }}</span>
           </div>
         </template>
         <template v-if="column.dataIndex === 'action'">

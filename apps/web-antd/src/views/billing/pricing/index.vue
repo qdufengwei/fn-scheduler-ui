@@ -154,7 +154,9 @@ const [CreateDrawer, createDrawerApi] = useVbenDrawer({
 <template>
   <ListPageLayout>
     <template #filters>
-      <span class="text-lg font-semibold">商品定价</span>
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-lg font-semibold">商品定价</span>
+      </div>
     </template>
 
     <Table

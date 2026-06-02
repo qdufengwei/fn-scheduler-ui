@@ -31,7 +31,7 @@ const userPageSize = ref(10);
 const userCurrentPage = ref(1);
 
 const userColumns = [
-  { title: '', dataIndex: 'checkbox', width: 50 },
+  { title: '', dataIndex: 'checkbox', width: 50, align: 'center' as const },
   { title: '用户', dataIndex: 'username', width: 150 },
   { title: '角色', dataIndex: 'role', width: 120 },
   { title: '状态', dataIndex: 'status', width: 100 },
@@ -291,9 +291,9 @@ function handleRowSelectionChange(keys: Key[]) {
             <span>{{ record.status }}</span>
           </template>
           <template v-if="column.dataIndex === 'tenantAlias'">
-            <div>
+            <div class="flex flex-col gap-0.5">
               <span>{{ record.tenant }}</span>
-              <span class="text-gray-400 ml-1">{{ record.alias }}</span>
+              <span class="text-xs text-gray-400">{{ record.alias }}</span>
             </div>
           </template>
           <template v-if="column.dataIndex === 'action'">

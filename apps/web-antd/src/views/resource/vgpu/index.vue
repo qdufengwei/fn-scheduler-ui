@@ -205,14 +205,16 @@ const [CreateDrawer, createDrawerApi] = useVbenDrawer({
 <template>
   <ListPageLayout>
     <template #filters>
-      <Input
-        v-model:value="searchText"
-        placeholder="搜索vGPU规格名称"
-        allow-clear
-        style="width: 220px"
-      >
-        <template #icon><Search class="size-4" /></template>
-      </Input>
+      <div class="flex flex-wrap items-center gap-3">
+        <Input
+          v-model:value="searchText"
+          placeholder="搜索vGPU规格名称"
+          allow-clear
+          style="width: 220px"
+        >
+          <template #icon><Search class="size-4" /></template>
+        </Input>
+      </div>
     </template>
 
     <template #toolbar>

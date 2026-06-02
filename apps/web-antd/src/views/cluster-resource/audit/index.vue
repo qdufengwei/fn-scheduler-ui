@@ -224,27 +224,29 @@ function handleDownload() {
 <template>
   <ListPageLayout>
     <template #filters>
-      <Select
-        v-model:value="selectedTenant"
-        allow-clear
-        style="width: 180px"
-        placeholder="请选择租户"
-        :options="[
-          { label: 'test01', value: 'test01' },
-          { label: 'test-0415', value: 'test-0415' },
-        ]"
-      />
-      <Select
-        v-model:value="selectedUser"
-        allow-clear
-        style="width: 180px"
-        placeholder="请选择用户"
-        :options="[
-          { label: 'admin', value: 'admin' },
-          { label: 'test01', value: 'test01' },
-        ]"
-      />
-      <DatePicker.RangePicker />
+      <div class="flex flex-wrap items-center gap-3">
+        <Select
+          v-model:value="selectedTenant"
+          allow-clear
+          style="width: 180px"
+          placeholder="请选择租户"
+          :options="[
+            { label: 'test01', value: 'test01' },
+            { label: 'test-0415', value: 'test-0415' },
+          ]"
+        />
+        <Select
+          v-model:value="selectedUser"
+          allow-clear
+          style="width: 180px"
+          placeholder="请选择用户"
+          :options="[
+            { label: 'admin', value: 'admin' },
+            { label: 'test01', value: 'test01' },
+          ]"
+        />
+        <DatePicker.RangePicker />
+      </div>
     </template>
 
     <template #filterActions>

@@ -20,7 +20,13 @@ const pageSize = ref(10);
 const currentPage = ref(1);
 
 const columns = [
-  { title: '', dataIndex: 'checkbox', width: 40, fixed: 'left' as const },
+  {
+    title: '',
+    dataIndex: 'checkbox',
+    width: 40,
+    fixed: 'left' as const,
+    align: 'center' as const,
+  },
   { title: '模板名称', dataIndex: 'name', width: 150 },
   { title: '任务类型', dataIndex: 'taskType', width: 100 },
   { title: '镜像信息', dataIndex: 'image', width: 280 },
@@ -190,9 +196,9 @@ const data = ref([
           <Tag class="rounded-full">{{ record.taskType }}</Tag>
         </template>
         <template v-if="column.dataIndex === 'tenant'">
-          <div>
+          <div class="flex flex-col gap-0.5">
             <span>{{ record.tenant }}</span>
-            <span class="text-gray-400 ml-1">-</span>
+            <span class="text-xs text-gray-400">-</span>
           </div>
         </template>
         <template v-if="column.dataIndex === 'action'">

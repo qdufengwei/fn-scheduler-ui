@@ -3,7 +3,7 @@ import { ref } from 'vue';
 
 import { createIconifyIcon } from '@vben/icons';
 
-import { Card, Col, Row, Select } from 'ant-design-vue';
+import { Card, Col, Row } from 'ant-design-vue';
 
 // Lucide 图标引用
 const PlaySquare = createIconifyIcon('lucide:play-square');
@@ -11,11 +11,15 @@ const Monitor = createIconifyIcon('lucide:monitor');
 const Zap = createIconifyIcon('lucide:zap');
 const Sliders = createIconifyIcon('lucide:sliders');
 const Server = createIconifyIcon('lucide:server');
-const CreditCard = createIconifyIcon('lucide:credit-card');
-const Wallet = createIconifyIcon('lucide:wallet');
-const CircleDollarSign = createIconifyIcon('lucide:circle-dollar-sign');
+const Database = createIconifyIcon('lucide:database');
+const FolderOpen = createIconifyIcon('lucide:folder-open');
+const Box = createIconifyIcon('lucide:box');
 
-const billingPeriod = ref('day');
+const aiAssetStats = ref({
+  models: 5,
+  datasets: 3,
+  images: 8,
+});
 </script>
 
 <template>
@@ -26,7 +30,7 @@ const billingPeriod = ref('day');
     >
       <div class="relative z-10 flex flex-col gap-2">
         <h1 class="text-2xl font-bold tracking-tight text-slate-800">
-          Hi, test01! 欢迎来到人工智能算力集群管理平台
+          Hi, test01! 欢迎来到FN算网调度平台
         </h1>
         <p class="text-sm font-medium text-slate-500/80">
           全链路 · 全堆栈 · 分布式异构解决方案
@@ -160,7 +164,7 @@ const billingPeriod = ref('day');
       </Col>
     </Row>
 
-    <!-- 第二排：资源概览 (2/3) & 计费 (1/3) -->
+    <!-- 第二排：资源概览 (2/3) & AI资产 (1/3) -->
     <Row :gutter="20">
       <!-- 资源概览 -->
       <Col :span="16">
@@ -327,72 +331,60 @@ const billingPeriod = ref('day');
         </Card>
       </Col>
 
-      <!-- 计费 -->
+      <!-- AI资产 -->
       <Col :span="8">
         <Card :bordered="false" class="rounded-2xl shadow-sm">
           <template #title>
-            <span class="text-base font-semibold text-slate-800">计费</span>
+            <span class="text-base font-semibold text-slate-800">AI资产</span>
           </template>
           <template #extra>
-            <div class="flex items-center gap-4">
-              <div class="flex items-center gap-2">
-                <span class="text-xs text-slate-400">计费周期</span>
-                <Select
-                  v-model:value="billingPeriod"
-                  style="width: 70px"
-                  size="small"
-                  :options="[
-                    { label: '日', value: 'day' },
-                    { label: '月', value: 'month' },
-                    { label: '年', value: 'year' },
-                  ]"
-                />
-              </div>
-              <RouterLink
-                to="/user-bill"
-                class="text-xs text-blue-600 font-medium hover:text-blue-500"
-              >
-                去查看 &gt;
-              </RouterLink>
-            </div>
+            <a class="text-xs text-blue-600 font-medium hover:text-blue-500"
+              >去查看 &gt;</a
+            >
           </template>
           <div class="grid grid-cols-3 gap-3 py-2">
-            <!-- 总使用量 -->
+            <!-- 模型仓库 -->
             <div
               class="flex flex-col justify-between rounded-xl bg-blue-50/40 border border-blue-50 p-3 hover:shadow-md transition-all duration-300"
             >
               <div class="flex items-center justify-between text-blue-500">
-                <CreditCard class="h-4 w-4" />
+                <Database class="h-4 w-4" />
               </div>
               <div class="mt-4 flex flex-col gap-1">
-                <span class="text-xs text-slate-400">总使用量</span>
-                <span class="text-sm font-bold text-slate-700">¥ 0.00</span>
+                <span class="text-xs text-slate-400">模型仓库</span>
+                <span class="text-sm font-bold text-slate-700">{{
+                  aiAssetStats.models
+                }}</span>
               </div>
             </div>
 
-            <!-- 待支付 -->
+            <!-- 数据集 -->
             <div
               class="flex flex-col justify-between rounded-xl bg-emerald-50/40 border border-emerald-50 p-3 hover:shadow-md transition-all duration-300"
             >
               <div class="flex items-center justify-between text-emerald-500">
-                <Wallet class="h-4 w-4" />
+                <FolderOpen class="h-4 w-4" />
               </div>
               <div class="mt-4 flex flex-col gap-1">
-                <span class="text-xs text-slate-400">待支付</span>
-                <span class="text-sm font-bold text-slate-700">¥ 0.00</span>
+                <span class="text-xs text-slate-400">数据集</span>
+                <span class="text-sm font-bold text-slate-700">{{
+                  aiAssetStats.datasets
+                }}</span>
               </div>
             </div>
 
-            <!-- 已支付 -->
+            <!-- 镜像 -->
             <div
-              class="flex flex-col justify-between rounded-xl bg-rose-50/40 border border-rose-50 p-3 hover:shadow-md transition-all duration-300"
+              class="flex flex-col justify-between rounded-xl bg-purple-50/40 border border-purple-50 p-3 hover:shadow-md transition-all duration-300"
             >
-              <div class="flex items-center justify-between text-rose-500">
-                <CircleDollarSign class="h-4 w-4" />
+              <div class="flex items-center justify-between text-purple-500">
+                <Box class="h-4 w-4" />
               </div>
               <div class="mt-4 flex flex-col gap-1">
-                <span class="text-xs text-slate-400">已支付</span>
-                <span class="text-sm font-bold text-slate-700">¥ 0.00</span>
+                <span class="text-xs text-slate-400">镜像</span>
+                <span class="text-sm font-bold text-slate-700">{{
+                  aiAssetStats.images
+                }}</span>
               </div>
             </div>
           </div>

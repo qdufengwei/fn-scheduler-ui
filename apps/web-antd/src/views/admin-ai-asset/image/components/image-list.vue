@@ -53,7 +53,9 @@ const columns = [
   <ListPageLayout>
     <!-- 筛选区 -->
     <template #filters>
-      <slot name="filters"></slot>
+      <div class="flex flex-wrap items-center gap-3">
+        <slot name="filters"></slot>
+      </div>
     </template>
 
     <template #filterActions>

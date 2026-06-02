@@ -6,7 +6,6 @@ import { computed, ref } from 'vue';
 import { useVbenDrawer } from '@vben/common-ui';
 import {
   Check,
-  Copy,
   Ellipsis,
   Eye,
   Inbox,
@@ -357,11 +356,6 @@ function handleSave() {
   createDrawerApi.close();
 }
 
-function copyToClipboard(text: string) {
-  navigator.clipboard.writeText(text);
-  showNotify('已成功复制 API KEY ID 到剪贴板');
-}
-
 const [CreateDrawer, createDrawerApi] = useVbenDrawer({
   contentClass: 'p-6',
   footerClass: 'px-6 py-4',
@@ -528,24 +522,22 @@ const [CreateDrawer, createDrawerApi] = useVbenDrawer({
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.dataIndex === 'name'">
-            <div class="flex flex-col">
+            <div class="flex flex-col gap-0.5">
               <span class="font-medium text-gray-900 dark:text-zinc-100">{{
                 record.name
               }}</span>
-              <div class="flex items-center gap-1 mt-0.5">
-                <span
-                  class="text-xs text-gray-400 dark:text-zinc-500 font-mono"
-                  >{{ record.keyId }}</span
-                >
-                <Button
-                  type="link"
-                  size="small"
-                  class="!p-0 h-auto flex items-center"
-                  @click="copyToClipboard(record.keyId)"
-                >
-                  <Copy class="size-3 text-gray-400 hover:text-blue-500" />
-                </Button>
-              </div>
+              <span class="text-xs text-gray-400 font-mono">{{
+                record.keyId
+              }}</span>
+            </div>
+          </template>
+
+          <template v-if="column.dataIndex === 'tenant'">
+            <div class="flex flex-col gap-0.5">
+              <span class="font-medium text-gray-900 dark:text-zinc-100">{{
+                record.tenant
+              }}</span>
+              <span class="text-xs text-gray-400">{{ record.tenant }}</span>
             </div>
           </template>
 

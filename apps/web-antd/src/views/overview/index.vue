@@ -4,17 +4,16 @@ import { ref } from 'vue';
 import { Page } from '@vben/common-ui';
 import {
   ArrowRight,
-  BookOpenText,
   CircleAlert,
+  Database,
   Grid,
   Inbox,
   LayoutGrid,
   Settings,
 } from '@vben/icons';
 
-import { Button, Card, Col, Progress, Row, Select } from 'ant-design-vue';
+import { Button, Card, Col, Progress, Row } from 'ant-design-vue';
 
-const billingCycle = ref('day');
 const taskStats = ref({
   training: { total: 4, queued: 2, running: 2 },
   devbox: { total: 1, queued: 1 },
@@ -31,10 +30,10 @@ const nodeStats = ref({
 
 const gpuServerStats = ref({ total: 6, running: 0 });
 
-const billingStats = ref({
-  totalIncome: 0,
-  actualIncome: 0,
-  pendingIncome: 0,
+const aiAssetStats = ref({
+  models: 12,
+  datasets: 8,
+  images: 15,
 });
 
 const messages = ref<any[]>([
@@ -208,7 +207,7 @@ const topologyStats = ref({
         </Row>
       </Card>
 
-      <!-- 第二行：节点信息、GPU服务器信息、计费、消息列表 -->
+      <!-- 第二行：节点信息、GPU服务器信息、AI资产、消息列表 -->
       <Row :gutter="16">
         <Col :span="6">
           <Card :bordered="false" class="shadow-sm h-full">
@@ -298,50 +297,51 @@ const topologyStats = ref({
         <Col :span="6">
           <Card :bordered="false" class="shadow-sm h-full">
             <template #title>
-              <div class="flex items-center gap-2">
-                <BookOpenText class="size-5 text-orange-500" />
-                <span>计费</span>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <Database class="size-5 text-orange-500" />
+                  <span>AI资产</span>
+                </div>
+                <a
+                  class="text-xs text-blue-500 hover:text-blue-600 cursor-pointer flex items-center gap-1"
+                >
+                  去查看 <ArrowRight class="size-3" />
+                </a>
               </div>
             </template>
-            <div class="mb-4">
-              <div class="flex items-center gap-2">
-                <span class="text-xs text-gray-500">计费周期</span>
-                <Select
-                  v-model:value="billingCycle"
-                  size="small"
-                  style="width: 80px"
-                  :options="[
-                    { label: '日', value: 'day' },
-                    { label: '周', value: 'week' },
-                    { label: '月', value: 'month' },
-                  ]"
-                />
-              </div>
-            </div>
             <div class="space-y-3">
               <div
-                class="flex justify-between items-center p-2 bg-blue-50 rounded"
+                class="flex justify-between items-center p-3 bg-blue-50 rounded-lg"
               >
-                <span class="text-xs text-gray-500">总收入</span>
-                <span class="font-semibold text-blue-600"
-                  >¥{{ billingStats.totalIncome.toFixed(2) }}</span
-                >
+                <div class="flex items-center gap-2">
+                  <span class="size-2 rounded-full bg-blue-500"></span>
+                  <span class="text-sm text-gray-600">模型仓库</span>
+                </div>
+                <span class="text-xl font-bold text-blue-600">{{
+                  aiAssetStats.models
+                }}</span>
               </div>
               <div
-                class="flex justify-between items-center p-2 bg-green-50 rounded"
+                class="flex justify-between items-center p-3 bg-green-50 rounded-lg"
               >
-                <span class="text-xs text-gray-500">实际收入</span>
-                <span class="font-semibold text-green-600"
-                  >¥{{ billingStats.actualIncome.toFixed(2) }}</span
-                >
+                <div class="flex items-center gap-2">
+                  <span class="size-2 rounded-full bg-green-500"></span>
+                  <span class="text-sm text-gray-600">数据集</span>
+                </div>
+                <span class="text-xl font-bold text-green-600">{{
+                  aiAssetStats.datasets
+                }}</span>
               </div>
               <div
-                class="flex justify-between items-center p-2 bg-orange-50 rounded"
+                class="flex justify-between items-center p-3 bg-purple-50 rounded-lg"
               >
-                <span class="text-xs text-gray-500">待收入</span>
-                <span class="font-semibold text-orange-600"
-                  >¥{{ billingStats.pendingIncome.toFixed(2) }}</span
-                >
+                <div class="flex items-center gap-2">
+                  <span class="size-2 rounded-full bg-purple-500"></span>
+                  <span class="text-sm text-gray-600">镜像</span>
+                </div>
+                <span class="text-xl font-bold text-purple-600">{{
+                  aiAssetStats.images
+                }}</span>
               </div>
             </div>
           </Card>

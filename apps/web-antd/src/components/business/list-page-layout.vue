@@ -99,6 +99,26 @@ withDefaults(
   border-bottom: 1px solid #27272a !important;
 }
 
+/* Checkbox column center alignment (for row-selection) */
+:global(.fn-list-content .ant-table-selection-column),
+:global(
+  .fn-list-content .ant-table-thead > tr > th.ant-table-selection-column
+) {
+  text-align: center !important;
+}
+
+:global(
+  .fn-list-content .ant-table-tbody > tr > td.ant-table-selection-column
+) {
+  vertical-align: middle !important;
+  text-align: center !important;
+}
+
+:global(.fn-list-content .ant-table-selection-column .ant-checkbox-wrapper) {
+  display: flex;
+  justify-content: center;
+}
+
 /* Table Hover Row Styles */
 :global(.fn-list-content .ant-table-tbody > tr:hover > td) {
   background: #f8fafc !important;

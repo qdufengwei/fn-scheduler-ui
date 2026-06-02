@@ -351,11 +351,11 @@ const [VersionDrawer, versionDrawerApi] = useVbenDrawer({
     >
       <template #bodyCell="{ column, record }">
         <template v-if="column.dataIndex === 'name'">
-          <div class="flex flex-col">
+          <div class="flex flex-col gap-0.5">
             <span class="font-medium text-gray-900 dark:text-zinc-100">{{
               record.name
             }}</span>
-            <span class="text-xs text-gray-400 dark:text-zinc-500"
+            <span class="text-xs text-gray-400 font-mono"
               >ID: {{ record.id }}</span
             >
           </div>

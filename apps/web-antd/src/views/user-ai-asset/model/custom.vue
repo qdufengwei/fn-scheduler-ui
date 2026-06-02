@@ -288,10 +288,14 @@ const [VersionDrawer, versionDrawerApi] = useVbenDrawer({
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.dataIndex === 'name'">
-            <a class="text-blue-600 hover:text-blue-700 font-medium">{{
-              record.name
-            }}</a>
-            <div class="text-xs text-gray-400">ID: {{ record.id }}</div>
+            <div class="flex flex-col gap-0.5">
+              <a class="text-blue-600 hover:text-blue-700 font-medium">{{
+                record.name
+              }}</a>
+              <span class="text-xs text-gray-400 font-mono">{{
+                record.id
+              }}</span>
+            </div>
           </template>
           <template v-if="column.dataIndex === 'status'">
             <Tag
