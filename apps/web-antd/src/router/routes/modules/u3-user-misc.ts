@@ -40,7 +40,7 @@ const routes: RouteRecordRaw[] = [
       authority: ['user'],
       icon: 'lucide:receipt',
       order: 7,
-      title: '账单',
+      title: '账单管理',
     },
     name: 'UserBill',
     path: '/user-bill',

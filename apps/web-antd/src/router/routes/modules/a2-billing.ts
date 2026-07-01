@@ -29,6 +29,15 @@ const routes: RouteRecordRaw[] = [
         name: 'Pricing',
         path: '/billing/pricing',
       },
+      {
+        component: () => import('#/views/billing/records/index.vue'),
+        meta: {
+          icon: 'lucide:receipt-text',
+          title: '费用记录',
+        },
+        name: 'BillingRecords',
+        path: '/billing/records',
+      },
     ],
   },
 ];
