@@ -39,6 +39,14 @@ import {
   TimelineItem,
 } from 'ant-design-vue';
 
+import {
+  calculateBillingSummary,
+  formatGpuHours,
+  formatMoney,
+  parseRuntimeToHours,
+  type BillingRole,
+} from '#/utils/billing';
+
 const props = withDefaults(defineProps<Props>(), {
   backRouteName: '',
 });
@@ -59,6 +67,8 @@ const tasksMockMap: Record<
   string,
   {
     autoRetry: string;
+    billingRoles: BillingRole[];
+    billingStatus: '计费中' | '已结算' | '已停止';
     createTime: string;
     creator: string;
     desc: string;
@@ -97,6 +107,8 @@ const tasksMockMap: Record<
     recyclePolicy: '可回收',
     storage: '-',
     autoRetry: '未设置',
+    billingRoles: [],
+    billingStatus: '已停止',
     entryCmd: '/bin/bash -c sleep inf',
     env: 'JOB_NAME = job-0482129d4b7b-20260415210402',
     tolerations: '-',
@@ -120,6 +132,8 @@ const tasksMockMap: Record<
     recyclePolicy: '可回收',
     storage: '-',
     autoRetry: '未设置',
+    billingRoles: [],
+    billingStatus: '已停止',
     entryCmd: '/bin/bash -c sleep inf',
     env: 'JOB_NAME = job-254ce4873fa7-20260523232921',
     tolerations: '-',
@@ -143,6 +157,18 @@ const tasksMockMap: Record<
     recyclePolicy: '可回收',
     storage: 'pv-storage-01',
     autoRetry: '已设置 (3次)',
+    billingRoles: [
+      {
+        cpu: 4,
+        gpuCount: 1,
+        memory: 8,
+        replicas: 1,
+        resourceSpec: 'NVIDIA-GPU-HBM2E-80GB / 弹性',
+        role: 'worker',
+        unitPrice: 1,
+      },
+    ],
+    billingStatus: '已结算',
     entryCmd: 'python run.py',
     env: 'JOB_NAME = job-473d0f3c98dd-20260415205154',
     tolerations: '-',
@@ -166,6 +192,27 @@ const tasksMockMap: Record<
     recyclePolicy: '不可回收',
     storage: 'nfs-llm-data',
     autoRetry: '未设置',
+    billingRoles: [
+      {
+        cpu: 8,
+        gpuCount: 1,
+        memory: 32,
+        replicas: 1,
+        resourceSpec: 'A800 / 整卡',
+        role: 'master',
+        unitPrice: 22,
+      },
+      {
+        cpu: 8,
+        gpuCount: 8,
+        memory: 32,
+        replicas: 4,
+        resourceSpec: 'A800 / 整卡',
+        role: 'worker',
+        unitPrice: 22,
+      },
+    ],
+    billingStatus: '计费中',
     entryCmd: 'python -m torch.distributed.run train.py',
     env: 'WORLD_SIZE=4, MASTER_PORT=29500',
     tolerations: '-',
@@ -225,6 +272,45 @@ watch(
 onUnmounted(() => {
   if (timerId) clearInterval(timerId);
 });
+
+const billingRoles = computed(() => {
+  if (taskInfo.value.billingRoles.length > 0) {
+    return taskInfo.value.billingRoles;
+  }
+  if (taskInfo.value.gpuCount <= 0) {
+    return [];
+  }
+  return [
+    {
+      cpu: 4,
+      gpuCount: taskInfo.value.gpuCount,
+      memory: 8,
+      replicas: taskInfo.value.replicas,
+      resourceSpec: taskInfo.value.spec,
+      role: 'worker',
+      unitPrice: 1,
+    },
+  ];
+});
+
+const billingSummary = computed(() =>
+  calculateBillingSummary(
+    billingRoles.value,
+    parseRuntimeToHours(tickingRuntime.value),
+  ),
+);
+
+const billingColumns = [
+  { title: '角色', dataIndex: 'role', key: 'role' },
+  { title: '实例数量', dataIndex: 'replicas', key: 'replicas', width: 100 },
+  { title: '资源规格', dataIndex: 'resourceSpec', key: 'resourceSpec' },
+  { title: 'GPU数量', dataIndex: 'gpuCount', key: 'gpuCount', width: 100 },
+  { title: 'CPU(核)', dataIndex: 'cpu', key: 'cpu', width: 80 },
+  { title: '内存(GiB)', dataIndex: 'memory', key: 'memory', width: 100 },
+  { title: '基础价格', dataIndex: 'unitPrice', key: 'unitPrice', width: 130 },
+  { title: '已产生卡时', dataIndex: 'gpuHours', key: 'gpuHours', width: 130 },
+  { title: '已产生费用', dataIndex: 'amount', key: 'amount', width: 130 },
+];
 
 // UI 选项值
 const activeTab = ref('overview');
@@ -1047,6 +1133,77 @@ onMounted(() => {
                       taskInfo.desc
                     }}</span>
                   </div>
+                </div>
+              </div>
+
+              <!-- 实时费用 -->
+              <div class="pt-2">
+                <div class="mb-4 flex items-center justify-between">
+                  <h3 class="text-base font-bold text-slate-800">实时费用</h3>
+                  <Tag
+                    :color="
+                      taskInfo.billingStatus === '计费中' ? 'processing' : 'default'
+                    "
+                  >
+                    {{ taskInfo.billingStatus }}
+                  </Tag>
+                </div>
+                <div
+                  class="mb-4 grid grid-cols-1 gap-3 rounded-xl border border-slate-100 bg-slate-50/60 p-4 md:grid-cols-4"
+                >
+                  <div>
+                    <div class="text-xs text-slate-400">运行时长</div>
+                    <div class="mt-1 text-sm font-semibold text-slate-700">
+                      {{ tickingRuntime }}
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-xs text-slate-400">总 GPU 卡时</div>
+                    <div class="mt-1 text-sm font-semibold text-slate-700">
+                      {{ formatGpuHours(billingSummary.gpuHours) }}
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-xs text-slate-400">当前费用</div>
+                    <div class="mt-1 text-sm font-semibold text-blue-600">
+                      {{ formatMoney(billingSummary.amount) }}
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-xs text-slate-400">计费方式</div>
+                    <div class="mt-1 text-sm font-semibold text-slate-700">
+                      按实际运行卡时
+                    </div>
+                  </div>
+                </div>
+                <Table
+                  v-if="billingSummary.roles.length > 0"
+                  row-key="role"
+                  :columns="billingColumns"
+                  :data-source="billingSummary.roles"
+                  :pagination="false"
+                  size="small"
+                  class="rounded-lg overflow-hidden border border-slate-100"
+                >
+                  <template #bodyCell="{ column, record }">
+                    <template v-if="column.key === 'unitPrice'">
+                      {{ formatMoney(record.unitPrice) }}
+                    </template>
+                    <template v-else-if="column.key === 'gpuHours'">
+                      {{ formatGpuHours(record.gpuHours) }}
+                    </template>
+                    <template v-else-if="column.key === 'amount'">
+                      <span class="font-semibold text-slate-800">{{
+                        formatMoney(record.amount)
+                      }}</span>
+                    </template>
+                  </template>
+                </Table>
+                <div
+                  v-else
+                  class="rounded-lg border border-dashed border-slate-200 px-4 py-3 text-sm text-slate-400"
+                >
+                  当前任务未占用 GPU 资源，不产生 GPU 卡时费用。
                 </div>
               </div>
 

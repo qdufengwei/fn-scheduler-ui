@@ -12,6 +12,7 @@ export interface BillingRecord {
   startTime: string;
   taskId: string;
   taskName: string;
+  taskStatus: '排队中' | '运行中' | '已完成' | '已停止' | '异常';
   taskType: '开发机' | '模型微调' | '推理服务' | '训练任务';
   tenant: string;
   unitPrice: number;
@@ -34,6 +35,7 @@ export const MOCK_BILLING_RECORDS: BillingRecord[] = [
     amount: 9075,
     runtime: '12h 30m 00s',
     billingStatus: '计费中',
+    taskStatus: '运行中',
     startTime: '2026-07-01 08:00:00',
     roles: [
       {
@@ -70,6 +72,7 @@ export const MOCK_BILLING_RECORDS: BillingRecord[] = [
     amount: 277.5,
     runtime: '6h 30m 00s',
     billingStatus: '已结算',
+    taskStatus: '已完成',
     startTime: '2026-06-30 14:20:00',
     endTime: '2026-06-30 20:50:00',
     roles: [
@@ -98,6 +101,7 @@ export const MOCK_BILLING_RECORDS: BillingRecord[] = [
     amount: 2448,
     runtime: '1d 0h 0m 00s',
     billingStatus: '已结算',
+    taskStatus: '已完成',
     startTime: '2026-06-29 09:00:00',
     endTime: '2026-06-30 09:00:00',
     roles: [
@@ -126,6 +130,7 @@ export const MOCK_BILLING_RECORDS: BillingRecord[] = [
     amount: 504,
     runtime: '18h 0m 00s',
     billingStatus: '已停止',
+    taskStatus: '已停止',
     startTime: '2026-06-28 10:30:00',
     endTime: '2026-06-29 04:30:00',
     roles: [

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { Page } from '@vben/common-ui';
@@ -15,19 +15,79 @@ import {
   InputNumber,
   RadioButton,
   RadioGroup,
-  Select,
+  Segmented,
   Space,
   Switch,
 } from 'ant-design-vue';
 
+import GpuSpecSelector from '#/components/business/gpu-spec-selector.vue';
+import { formatMoney } from '#/utils/billing';
 import { showInfo } from '#/utils/notify';
+import type { GpuSpecOption } from '#/utils/resource-options';
 
 const router = useRouter();
 const createForm = ref({ name: '', type: '分布式训练' });
+const resourceRoles = ref([
+  {
+    cpu: 4,
+    gpu: 1,
+    memory: 1500,
+    replicas: 1,
+    role: 'master',
+    specId: undefined as string | undefined,
+    unitPrice: 0,
+  },
+  {
+    cpu: 4,
+    gpu: 1,
+    memory: 1500,
+    replicas: 1,
+    role: 'worker',
+    specId: undefined as string | undefined,
+    unitPrice: 0,
+  },
+]);
+
+const totalGpu = computed(() =>
+  resourceRoles.value.reduce(
+    (sum, role) => sum + Number(role.replicas || 0) * Number(role.gpu || 0),
+    0,
+  ),
+);
+const totalCpu = computed(() =>
+  resourceRoles.value.reduce(
+    (sum, role) => sum + Number(role.replicas || 0) * Number(role.cpu || 0),
+    0,
+  ),
+);
+const totalMemory = computed(() =>
+  resourceRoles.value.reduce(
+    (sum, role) => sum + Number(role.replicas || 0) * Number(role.memory || 0),
+    0,
+  ),
+);
+const hourlyCost = computed(() =>
+  resourceRoles.value.reduce(
+    (sum, role) =>
+      sum +
+      Number(role.replicas || 0) *
+        Number(role.gpu || 0) *
+        Number(role.unitPrice || 0),
+    0,
+  ),
+);
 
 const goBack = () => {
   router.push('/user-task/latest/training');
 };
+
+function handleSpecChange(
+  role: (typeof resourceRoles.value)[number],
+  option: GpuSpecOption | undefined,
+) {
+  role.unitPrice = option?.unitPrice || 0;
+}
+
 </script>
 
 <template>
@@ -84,8 +144,8 @@ const goBack = () => {
             <Space><Switch size="small" /> vGPU</Space>
           </div>
           <div class="mt-2 text-gray-500 text-sm flex items-center">
-            <Info class="mr-1 size-4" /> 当前所选类型暂无资源，可点击
-            <a class="text-blue-500 ml-1">【购买】</a> 获取资源
+            <Info class="mr-1 size-4" />
+            资源来自全平台空闲 GPU 池，创建成功后按实际运行卡时计费。
           </div>
 
           <div class="mt-4 border border-gray-200 rounded overflow-hidden">
@@ -113,50 +173,59 @@ const goBack = () => {
                 </tr>
               </thead>
               <tbody>
-                <tr>
+                <tr v-for="role in resourceRoles" :key="role.role">
                   <td class="p-3 border-b border-gray-200 text-gray-500">
-                    master
+                    {{ role.role }}
                   </td>
                   <td class="p-3 border-b border-gray-200">
-                    <InputNumber :value="1" class="w-full" />
+                    <InputNumber
+                      v-model:value="role.replicas"
+                      :min="1"
+                      class="w-full"
+                    />
                   </td>
                   <td class="p-3 border-b border-gray-200">
-                    <Select placeholder="请输入资源规格" class="w-full" />
+                    <GpuSpecSelector
+                      v-model="role.specId"
+                      :gpu-count="role.gpu"
+                      @selected-change="(option) => handleSpecChange(role, option)"
+                    />
                   </td>
                   <td class="p-3 border-b border-gray-200">
-                    <InputNumber :value="1" class="w-full" />
+                    <InputNumber
+                      v-model:value="role.gpu"
+                      :min="0"
+                      class="w-full"
+                    />
                   </td>
                   <td class="p-3 border-b border-gray-200">
-                    <Input placeholder="CPU" class="w-full" />
+                    <InputNumber
+                      v-model:value="role.cpu"
+                      :min="0"
+                      class="w-full"
+                    />
                   </td>
                   <td class="p-3 border-b border-gray-200">
-                    <InputNumber :value="1500" class="w-full" />
-                  </td>
-                </tr>
-                <tr>
-                  <td class="p-3 border-b border-gray-200 text-gray-500">
-                    worker
-                  </td>
-                  <td class="p-3 border-b border-gray-200">
-                    <InputNumber :value="1" class="w-full" />
-                  </td>
-                  <td class="p-3 border-b border-gray-200">
-                    <Select placeholder="请输入资源规格" class="w-full" />
-                  </td>
-                  <td class="p-3 border-b border-gray-200">
-                    <InputNumber :value="1" class="w-full" />
-                  </td>
-                  <td class="p-3 border-b border-gray-200">
-                    <Input placeholder="CPU" class="w-full" />
-                  </td>
-                  <td class="p-3 border-b border-gray-200">
-                    <InputNumber :value="1500" class="w-full" />
+                    <InputNumber
+                      v-model:value="role.memory"
+                      :min="0"
+                      class="w-full"
+                    />
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
           <div class="mt-3"><a class="text-blue-500">+ 添加角色 (0/6)</a></div>
+          <div
+            class="mt-3 rounded border border-blue-100 bg-blue-50 px-3 py-2 text-sm text-gray-600"
+          >
+            预估费用：
+            <span class="font-semibold text-blue-600">{{
+              formatMoney(hourlyCost)
+            }}</span>
+            / 小时。实际费用按任务运行时长和各角色占用卡数结算。
+          </div>
         </FormItem>
 
         <FormItem label="优先级" required>
@@ -315,7 +384,8 @@ const goBack = () => {
           <Button @click="goBack">取消</Button>
         </Space>
         <div class="text-gray-500 text-sm">
-          资源使用：GPU 2 | CPU 0 核 | 内存 3000 GiB
+          资源使用：GPU {{ totalGpu }} | CPU {{ totalCpu }} 核 | 内存
+          {{ totalMemory }} GiB | 预估 {{ formatMoney(hourlyCost) }}/小时
         </div>
       </div>
     </Card>

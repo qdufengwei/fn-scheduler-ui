@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { Page } from '@vben/common-ui';
@@ -13,12 +13,14 @@ import {
   FormItem,
   Input,
   InputNumber,
-  Select,
   Space,
   Switch,
 } from 'ant-design-vue';
 
+import GpuSpecSelector from '#/components/business/gpu-spec-selector.vue';
+import { formatMoney } from '#/utils/billing';
 import { showInfo } from '#/utils/notify';
+import type { GpuSpecOption } from '#/utils/resource-options';
 
 const router = useRouter();
 const form = ref({
@@ -29,16 +31,22 @@ const form = ref({
   mig: false,
   dedicated: false,
   vgpu: false,
-  spec: undefined,
+  spec: undefined as string | undefined,
   gpu: 0,
   cpu: 4,
   memory: 32,
   ssh: false,
+  unitPrice: 0,
 });
+const hourlyCost = computed(() => form.value.gpu * form.value.unitPrice);
 
 const goBack = () => {
   router.push('/user-task/latest/devbox');
 };
+
+function handleSpecChange(option: GpuSpecOption | undefined) {
+  form.value.unitPrice = option?.unitPrice || 0;
+}
 </script>
 
 <template>
@@ -149,22 +157,22 @@ const goBack = () => {
             </Space>
           </div>
           <div class="mb-4 text-gray-500 text-sm flex items-center">
-            <Info class="mr-1 size-4" /> 当前所选类型暂无资源，可点击
-            <a class="text-blue-500 ml-1">【购买】</a> 获取资源
+            <Info class="mr-1 size-4" />
+            资源来自全平台空闲 GPU 池，创建成功后按实际运行卡时计费。
           </div>
 
           <div class="flex items-center gap-4">
             <div class="flex-1">
               <div class="text-xs mb-1 text-gray-500">资源规格</div>
-              <Select
-                v-model:value="form.spec"
-                placeholder="请输入资源规格"
-                class="w-full"
+              <GpuSpecSelector
+                v-model="form.spec"
+                :gpu-count="form.gpu"
+                @selected-change="handleSpecChange"
               />
             </div>
             <div class="w-28">
               <div class="text-xs mb-1 text-gray-500">GPU数量</div>
-              <InputNumber v-model:value="form.gpu" class="w-full" />
+              <InputNumber v-model:value="form.gpu" :min="0" class="w-full" />
             </div>
             <div class="w-28">
               <div class="text-xs mb-1 text-gray-500">CPU(核)</div>
@@ -174,6 +182,15 @@ const goBack = () => {
               <div class="text-xs mb-1 text-gray-500">内存(GiB)</div>
               <InputNumber v-model:value="form.memory" class="w-full" />
             </div>
+          </div>
+          <div
+            class="mt-3 rounded border border-blue-100 bg-blue-50 px-3 py-2 text-sm text-gray-600"
+          >
+            预估费用：
+            <span class="font-semibold text-blue-600">{{
+              formatMoney(hourlyCost)
+            }}</span>
+            / 小时。实际费用按开发机运行卡时结算。
           </div>
         </FormItem>
 

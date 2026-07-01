@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { Page } from '@vben/common-ui';
@@ -19,14 +19,35 @@ import {
   Switch,
 } from 'ant-design-vue';
 
+import GpuSpecSelector from '#/components/business/gpu-spec-selector.vue';
+import { formatMoney } from '#/utils/billing';
 import { showInfo } from '#/utils/notify';
+import type { GpuSpecOption } from '#/utils/resource-options';
 
 const router = useRouter();
-const createForm = ref({ name: '' });
+const createForm = ref({
+  cpu: 0,
+  gpu: 1,
+  memory: 0,
+  name: '',
+  replicas: 1,
+  specId: undefined as string | undefined,
+  unitPrice: 0,
+});
+const hourlyCost = computed(
+  () =>
+    createForm.value.replicas *
+    createForm.value.gpu *
+    createForm.value.unitPrice,
+);
 
 const goBack = () => {
   router.push('/user-task/latest/inference');
 };
+
+function handleSpecChange(option: GpuSpecOption | undefined) {
+  createForm.value.unitPrice = option?.unitPrice || 0;
+}
 </script>
 
 <template>
@@ -107,32 +128,57 @@ const goBack = () => {
             <Space><Switch size="small" /> vGPU</Space>
           </div>
           <div class="mb-4 text-gray-500 text-sm flex items-center">
-            <Info class="mr-1 size-4" /> 当前所选类型暂无资源，可点击
-            <a class="text-blue-500 ml-1">【购买】</a> 获取资源
+            <Info class="mr-1 size-4" />
+            资源来自全平台空闲 GPU 池，创建成功后按实际运行卡时计费。
           </div>
 
           <div class="flex items-center gap-4">
             <div class="flex-1">
               <div class="text-xs mb-1 text-gray-500">资源规格</div>
-              <Select placeholder="请输入资源规格" class="w-full" />
+              <GpuSpecSelector
+                v-model="createForm.specId"
+                :gpu-count="createForm.gpu"
+                @selected-change="handleSpecChange"
+              />
             </div>
             <div class="w-28">
               <div class="text-xs mb-1 text-gray-500">GPU数量</div>
-              <InputNumber :value="1" class="w-full" />
+              <InputNumber
+                v-model:value="createForm.gpu"
+                :min="0"
+                class="w-full"
+              />
             </div>
             <div class="w-28">
               <div class="text-xs mb-1 text-gray-500">CPU(核)</div>
-              <InputNumber :value="0" class="w-full" />
+              <InputNumber
+                v-model:value="createForm.cpu"
+                :min="0"
+                class="w-full"
+              />
             </div>
             <div class="w-28">
               <div class="text-xs mb-1 text-gray-500">内存(GiB)</div>
-              <InputNumber :value="0" class="w-full" />
+              <InputNumber
+                v-model:value="createForm.memory"
+                :min="0"
+                class="w-full"
+              />
             </div>
+          </div>
+          <div
+            class="mt-3 rounded border border-blue-100 bg-blue-50 px-3 py-2 text-sm text-gray-600"
+          >
+            预估费用：
+            <span class="font-semibold text-blue-600">{{
+              formatMoney(hourlyCost)
+            }}</span>
+            / 小时。实际费用按副本数和运行卡时结算。
           </div>
         </FormItem>
 
         <FormItem label="副本数">
-          <InputNumber :value="1" :min="1" />
+          <InputNumber v-model:value="createForm.replicas" :min="1" />
           <div class="text-xs text-gray-400 mt-2 flex items-start">
             <Info class="mr-1 size-3 mt-0.5 shrink-0" />
             设置或调整部署的副本数量，可提高部署的吞吐量和响应速度

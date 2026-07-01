@@ -2,13 +2,11 @@
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { Eye, RotateCw } from '@vben/icons';
+import { RotateCw } from '@vben/icons';
 
 import {
   Button,
   DatePicker,
-  Descriptions,
-  DescriptionsItem,
   Drawer,
   Input,
   Pagination,
@@ -45,7 +43,7 @@ const currentRecord = ref<BillingRecord>();
 const taskTypeOptions = ['训练任务', '模型微调', '推理服务', '开发机'].map(
   (value) => ({ label: value, value }),
 );
-const statusOptions = ['计费中', '已结算', '已停止', '异常'].map((value) => ({
+const statusOptions = ['排队中', '运行中', '已完成', '已停止', '异常'].map((value) => ({
   label: value,
   value,
 }));
@@ -62,7 +60,7 @@ const filteredRows = computed(() => {
     return (
       (!keyword.value || text.toLowerCase().includes(keyword.value.toLowerCase())) &&
       (!taskType.value || item.taskType === taskType.value) &&
-      (!status.value || item.billingStatus === status.value) &&
+      (!status.value || item.taskStatus === status.value) &&
       (!tenant.value || item.tenant === tenant.value) &&
       (!spec.value || item.resourceSpec === spec.value)
     );
@@ -75,14 +73,15 @@ const pagedRows = computed(() => {
 });
 
 const columns = [
-  { title: '费用单号', dataIndex: 'id', key: 'id', width: 180 },
+  { title: '费用编号', dataIndex: 'id', key: 'id', width: 180 },
   { title: '任务名称', dataIndex: 'taskName', key: 'taskName', width: 140 },
   { title: '任务ID', dataIndex: 'taskId', key: 'taskId', width: 120 },
   { title: '任务类型', dataIndex: 'taskType', key: 'taskType', width: 100 },
   { title: '运行时长', dataIndex: 'runtime', key: 'runtime', width: 120 },
   { title: '总GPU卡时', dataIndex: 'gpuHours', key: 'gpuHours', width: 110 },
   { title: '当前费用', dataIndex: 'amount', key: 'amount', width: 120 },
-  { title: '状态', dataIndex: 'billingStatus', key: 'billingStatus', width: 100 },
+  { title: '状态', dataIndex: 'taskStatus', key: 'taskStatus', width: 100 },
+  { title: '计费方式', dataIndex: 'billingMethod', key: 'billingMethod', width: 100 },
   { title: '用户ID', dataIndex: 'userId', key: 'userId', width: 100 },
   { title: '操作', key: 'action', fixed: 'right' as const, width: 160 },
 ];
@@ -134,7 +133,7 @@ function jumpToTask(record: Record<string, any>) {
           <Select
             v-model:value="status"
             allow-clear
-            placeholder="计费状态"
+            placeholder="任务状态"
             style="width: 140px"
             :options="statusOptions"
           />
@@ -175,10 +174,7 @@ function jumpToTask(record: Record<string, any>) {
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'taskName'">
-            <div class="flex flex-col">
-              <span class="font-medium text-slate-800">{{ record.taskName }}</span>
-              <span class="text-xs text-slate-400">{{ record.tenant }}</span>
-            </div>
+            <span class="font-medium text-slate-800">{{ record.taskName }}</span>
           </template>
           <template v-else-if="column.key === 'userId'">
             <span class="font-mono text-slate-600">{{ record.userId }}</span>
@@ -191,19 +187,19 @@ function jumpToTask(record: Record<string, any>) {
               formatMoney(record.amount)
             }}</span>
           </template>
-          <template v-else-if="column.key === 'billingStatus'">
-            <Tag :color="record.billingStatus === '计费中' ? 'processing' : 'default'">
-              {{ record.billingStatus }}
-            </Tag>
+          <template v-else-if="column.key === 'taskStatus'">
+            <Tag>{{ record.taskStatus }}</Tag>
+          </template>
+          <template v-else-if="column.key === 'billingMethod'">
+            按实际运行卡时
           </template>
           <template v-else-if="column.key === 'action'">
             <Space>
               <Button type="link" size="small" @click="openDetail(record)">
-                <template #icon><Eye class="size-4" /></template>
                 详情
               </Button>
               <Button type="link" size="small" @click="jumpToTask(record)">
-                查看任务
+                任务
               </Button>
             </Space>
           </template>
@@ -228,78 +224,98 @@ function jumpToTask(record: Record<string, any>) {
       title="费用详情"
       placement="right"
     >
-      <div v-if="currentRecord" class="space-y-5">
-        <Descriptions bordered size="small" :column="2">
-          <DescriptionsItem label="费用单号">
-            {{ currentRecord.id }}
-          </DescriptionsItem>
-          <DescriptionsItem label="计费状态">
-            <Tag
-              :color="
-                currentRecord.billingStatus === '计费中'
-                  ? 'processing'
-                  : 'default'
-              "
-            >
-              {{ currentRecord.billingStatus }}
-            </Tag>
-          </DescriptionsItem>
-          <DescriptionsItem label="任务名称">
-            {{ currentRecord.taskName }}
-          </DescriptionsItem>
-          <DescriptionsItem label="任务ID">
-            {{ currentRecord.taskId }}
-          </DescriptionsItem>
-          <DescriptionsItem label="任务类型">
-            {{ currentRecord.taskType }}
-          </DescriptionsItem>
-          <DescriptionsItem label="用户">
-            {{ currentRecord.user }}（{{ currentRecord.userId }}）
-          </DescriptionsItem>
-          <DescriptionsItem label="运行时长">
-            {{ currentRecord.runtime }}
-          </DescriptionsItem>
-          <DescriptionsItem label="总GPU卡时">
-            {{ formatGpuHours(currentRecord.gpuHours) }}
-          </DescriptionsItem>
-          <DescriptionsItem label="当前费用">
-            <span class="font-semibold text-blue-600">{{
-              formatMoney(currentRecord.amount)
-            }}</span>
-          </DescriptionsItem>
-          <DescriptionsItem label="开始时间">
-            {{ currentRecord.startTime }}
-          </DescriptionsItem>
-          <DescriptionsItem label="结束时间">
-            {{ currentRecord.endTime || '-' }}
-          </DescriptionsItem>
-        </Descriptions>
-
-        <div>
-          <div class="mb-3 text-base font-medium text-slate-800">
-            计费明细（{{ currentRecord.taskType }}）
+      <div v-if="currentRecord" class="space-y-6">
+        <!-- 顶部费用概览卡 -->
+        <div class="rounded-xl bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 p-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-sm text-slate-500 mb-1">当前费用</div>
+              <div class="text-3xl font-bold text-blue-600">
+                {{ formatMoney(currentRecord.amount) }}
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-sm text-slate-500 mb-1">计费方式</div>
+              <div class="text-sm font-medium text-slate-700">按实际运行卡时</div>
+            </div>
           </div>
-          <Table
-            row-key="role"
-            size="small"
-            :columns="detailRoleColumns"
-            :data-source="currentRecord.roles"
-            :pagination="false"
-          >
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'unitPrice'">
-                {{ formatMoney(record.unitPrice) }}
+        </div>
+
+        <!-- 费用信息 -->
+        <div>
+          <h4 class="text-sm font-semibold text-slate-400 uppercase tracking-wide mb-3">费用信息</h4>
+          <div class="grid grid-cols-2 gap-x-8 gap-y-3 text-sm">
+            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+              <span class="text-slate-400">费用编号</span>
+              <span class="font-medium text-slate-700">{{ currentRecord.id }}</span>
+            </div>
+            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+              <span class="text-slate-400">任务状态</span>
+              <Tag>{{ currentRecord.taskStatus }}</Tag>
+            </div>
+            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+              <span class="text-slate-400">任务名称</span>
+              <span class="font-medium text-slate-700">{{ currentRecord.taskName }}</span>
+            </div>
+            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+              <span class="text-slate-400">任务ID</span>
+              <span class="font-mono text-sm text-slate-700">{{ currentRecord.taskId }}</span>
+            </div>
+            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+              <span class="text-slate-400">任务类型</span>
+              <span class="font-medium text-slate-700">{{ currentRecord.taskType }}</span>
+            </div>
+            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+              <span class="text-slate-400">用户</span>
+              <span class="text-slate-700">{{ currentRecord.user }}（{{ currentRecord.userId }}）</span>
+            </div>
+            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+              <span class="text-slate-400">运行时长</span>
+              <span class="font-medium text-slate-700">{{ currentRecord.runtime }}</span>
+            </div>
+            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+              <span class="text-slate-400">总GPU卡时</span>
+              <span class="font-medium text-slate-700">{{ formatGpuHours(currentRecord.gpuHours) }}</span>
+            </div>
+            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+              <span class="text-slate-400">开始时间</span>
+              <span class="text-slate-700">{{ currentRecord.startTime }}</span>
+            </div>
+            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+              <span class="text-slate-400">结束时间</span>
+              <span class="text-slate-700">{{ currentRecord.endTime || '-' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 计费明细 -->
+        <div class="rounded-lg border border-slate-100 overflow-hidden">
+          <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-100">
+            <span class="text-sm font-semibold text-slate-700">计费明细</span>
+          </div>
+          <div class="pt-4">
+            <Table
+              row-key="role"
+              size="small"
+              :columns="detailRoleColumns"
+              :data-source="currentRecord.roles"
+              :pagination="false"
+            >
+              <template #bodyCell="{ column, record }">
+                <template v-if="column.key === 'unitPrice'">
+                  {{ formatMoney(record.unitPrice) }}
+                </template>
+                <template v-else-if="column.key === 'gpuHours'">
+                  {{ formatGpuHours(record.gpuHours) }}
+                </template>
+                <template v-else-if="column.key === 'amount'">
+                  <span class="font-semibold text-slate-800">{{
+                    formatMoney(record.amount)
+                  }}</span>
+                </template>
               </template>
-              <template v-else-if="column.key === 'gpuHours'">
-                {{ formatGpuHours(record.gpuHours) }}
-              </template>
-              <template v-else-if="column.key === 'amount'">
-                <span class="font-semibold text-slate-800">{{
-                  formatMoney(record.amount)
-                }}</span>
-              </template>
-            </template>
-          </Table>
+            </Table>
+          </div>
         </div>
 
         <div class="flex justify-end">
