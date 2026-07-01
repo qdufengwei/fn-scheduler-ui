@@ -101,15 +101,13 @@ function getAverageUnitPrice(record: BillingRecord) {
 
 const columns = [
   { title: '费用单号', dataIndex: 'id', key: 'id', width: 180 },
-  { title: '任务名称/ID', dataIndex: 'taskName', key: 'taskName', width: 220 },
-  { title: '任务类型', dataIndex: 'taskType', key: 'taskType', width: 110 },
-  { title: '资源规格明细', dataIndex: 'resourceSpec', key: 'resourceSpec', width: 220 },
-  { title: 'GPU数量(卡)', dataIndex: 'gpuCount', key: 'gpuCount', width: 110 },
-  { title: '单价(元/卡时)', dataIndex: 'unitPrice', key: 'unitPrice', width: 130 },
-  { title: 'GPU卡时(卡时)', dataIndex: 'gpuHours', key: 'gpuHours', width: 130 },
-  { title: '费用(元)', dataIndex: 'amount', key: 'amount', width: 120 },
+  { title: '任务名称', dataIndex: 'taskName', key: 'taskName', width: 140 },
+  { title: '任务ID', dataIndex: 'taskId', key: 'taskId', width: 120 },
+  { title: '任务类型', dataIndex: 'taskType', key: 'taskType', width: 100 },
+  { title: '运行时长', dataIndex: 'runtime', key: 'runtime', width: 120 },
+  { title: '总GPU卡时', dataIndex: 'gpuHours', key: 'gpuHours', width: 120 },
+  { title: '当前费用', dataIndex: 'amount', key: 'amount', width: 120 },
   { title: '状态', dataIndex: 'billingStatus', key: 'billingStatus', width: 100 },
-  { title: '计费时间', dataIndex: 'startTime', key: 'startTime', width: 180 },
   { title: '操作', key: 'action', fixed: 'right' as const, width: 150 },
 ];
 
@@ -219,23 +217,6 @@ function jumpToTask(record: Record<string, any>) {
           </template>
           <template v-else-if="column.key === 'gpuHours'">
             {{ formatGpuHours(record.gpuHours) }} 卡时
-          </template>
-          <template v-else-if="column.key === 'gpuCount'">
-            {{ getRecordGpuCount(record as BillingRecord) }} 卡
-          </template>
-          <template v-else-if="column.key === 'unitPrice'">
-            {{ formatMoney(getAverageUnitPrice(record as BillingRecord)) }}/卡时
-          </template>
-          <template v-else-if="column.key === 'resourceSpec'">
-            <div class="flex flex-col">
-              <span class="font-medium text-slate-800">
-                {{ getResourceParts(record.resourceSpec).gpuModel }}
-              </span>
-              <span class="text-xs text-slate-400">
-                模式：{{ getResourceParts(record.resourceSpec).resourceMode }} ·
-                实例：{{ getRecordInstanceCount(record as BillingRecord) }} 个
-              </span>
-            </div>
           </template>
           <template v-else-if="column.key === 'amount'">
             <span class="font-semibold text-slate-800">{{
