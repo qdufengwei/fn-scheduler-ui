@@ -63,7 +63,7 @@ const routes: RouteRecordRaw[] = [
               title: '任务详情',
               hideInMenu: true,
               hideInTab: true,
-              activeMenu: '/admin-task/latest',
+              activePath: '/admin-task/latest',
             },
             name: 'AdminTaskLatestDetail',
             path: 'detail/:id',
