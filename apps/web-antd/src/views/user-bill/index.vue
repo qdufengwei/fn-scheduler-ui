@@ -1,192 +1,393 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
 
 import {
   Button,
-  Card,
-  Col,
   DatePicker,
+  Descriptions,
+  DescriptionsItem,
+  Drawer,
   Input,
-  Row,
+  Pagination,
   Select,
   Space,
   Table,
+  Tag,
 } from 'ant-design-vue';
-const period = ref('day');
-const user = ref<string>();
-const rows = ref([
-  {
-    id: 1,
-    user: 'test01',
-    type: '训练任务',
-    item: 'Qwen2-7B 训练资源',
-    usage: '45.00时',
-    fee: 0,
-    time: '2026-05-26 12:00',
-  },
-  {
-    id: 2,
-    user: 'test01',
-    type: '开发机',
-    item: 'VSCode 开发环境 A800',
-    usage: '120.50时',
-    fee: 602.5,
-    time: '2026-05-25 18:30',
-  },
-  {
-    id: 3,
-    user: 'test01',
-    type: '推理服务',
-    item: 'LLaMA3-8B 在线推理',
-    usage: '72.00时',
-    fee: 360,
-    time: '2026-05-24 09:15',
-  },
-  {
-    id: 4,
-    user: 'test01',
-    type: '训练任务',
-    item: 'ChatGLM3-6B 微调资源',
-    usage: '18.50时',
-    fee: 92.5,
-    time: '2026-05-23 14:20',
-  },
-  {
-    id: 5,
-    user: 'test01',
-    type: '云终端',
-    item: 'JupyterLab 交互终端',
-    usage: '200.00时',
-    fee: 500,
-    time: '2026-05-22 11:45',
-  },
-  {
-    id: 6,
-    user: 'test01',
-    type: '训练任务',
-    item: 'StableDiffusion-xl 训练',
-    usage: '36.00时',
-    fee: 180,
-    time: '2026-05-21 16:30',
-  },
-  {
-    id: 7,
-    user: 'test01',
-    type: '存储',
-    item: '对象存储 500GB',
-    usage: '30天',
-    fee: 75,
-    time: '2026-05-20 00:00',
-  },
-  {
-    id: 8,
-    user: 'test01',
-    type: '开发机',
-    item: 'SSH 开发环境 A100',
-    usage: '88.00时',
-    fee: 440,
-    time: '2026-05-19 08:10',
-  },
-]);
+
+import ListPageLayout from '#/components/business/list-page-layout.vue';
+import {
+  type BillingRecord,
+  MOCK_BILLING_RECORDS,
+} from '#/mock/billing-records';
+import {
+  formatGpuHours,
+  formatMoney,
+  getBillingDetailColumns,
+} from '#/utils/billing';
+import { showInfo } from '#/utils/notify';
+
+const router = useRouter();
+const currentUser = 'test01';
+const keyword = ref('');
+const taskType = ref<string>();
+const status = ref<string>();
+const currentPage = ref(1);
+const pageSize = ref(10);
+const detailOpen = ref(false);
+const currentRecord = ref<BillingRecord>();
+
+const taskTypeOptions = ['训练任务', '模型微调', '推理服务', '开发机'].map(
+  (value) => ({ label: value, value }),
+);
+const statusOptions = ['计费中', '已结算', '已停止', '异常'].map((value) => ({
+  label: value,
+  value,
+}));
+
+const userRows = computed(() =>
+  MOCK_BILLING_RECORDS.filter((item) => item.user === currentUser),
+);
+
+const filteredRows = computed(() => {
+  return userRows.value.filter((item) => {
+    const text = `${item.id} ${item.taskId} ${item.taskName}`;
+    return (
+      (!keyword.value || text.toLowerCase().includes(keyword.value.toLowerCase())) &&
+      (!taskType.value || item.taskType === taskType.value) &&
+      (!status.value || item.billingStatus === status.value)
+    );
+  });
+});
+
+const pagedRows = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value;
+  return filteredRows.value.slice(start, start + pageSize.value);
+});
+
+const overview = computed(() => ({
+  amount: userRows.value.reduce((sum, item) => sum + item.amount, 0),
+  gpuHours: userRows.value.reduce((sum, item) => sum + item.gpuHours, 0),
+  running: userRows.value.filter((item) => item.billingStatus === '计费中')
+    .length,
+}));
+
+function getResourceParts(resourceSpec: string) {
+  const [gpuModel = resourceSpec, resourceMode = '-'] = resourceSpec
+    .split('/')
+    .map((item) => item.trim());
+  return {
+    gpuModel,
+    resourceMode,
+  };
+}
+
+function getRecordGpuCount(record: BillingRecord) {
+  return record.roles.reduce(
+    (sum, role) => sum + role.gpuCount * role.replicas,
+    0,
+  );
+}
+
+function getRecordInstanceCount(record: BillingRecord) {
+  return record.roles.reduce((sum, role) => sum + role.replicas, 0);
+}
+
+function getAverageUnitPrice(record: BillingRecord) {
+  if (record.gpuHours <= 0) return record.unitPrice;
+  return record.amount / record.gpuHours;
+}
+
+const columns = [
+  { title: '费用单号', dataIndex: 'id', key: 'id', width: 180 },
+  { title: '任务名称/ID', dataIndex: 'taskName', key: 'taskName', width: 220 },
+  { title: '任务类型', dataIndex: 'taskType', key: 'taskType', width: 110 },
+  { title: '资源规格明细', dataIndex: 'resourceSpec', key: 'resourceSpec', width: 220 },
+  { title: 'GPU数量(卡)', dataIndex: 'gpuCount', key: 'gpuCount', width: 110 },
+  { title: '单价(元/卡时)', dataIndex: 'unitPrice', key: 'unitPrice', width: 130 },
+  { title: 'GPU卡时(卡时)', dataIndex: 'gpuHours', key: 'gpuHours', width: 130 },
+  { title: '费用(元)', dataIndex: 'amount', key: 'amount', width: 120 },
+  { title: '状态', dataIndex: 'billingStatus', key: 'billingStatus', width: 100 },
+  { title: '计费时间', dataIndex: 'startTime', key: 'startTime', width: 180 },
+  { title: '操作', key: 'action', fixed: 'right' as const, width: 150 },
+];
+
+const roleColumns = [
+  { title: '角色', dataIndex: 'role', key: 'role' },
+  { title: '实例数(个)', dataIndex: 'replicas', key: 'replicas', width: 100 },
+  { title: '单实例GPU(卡)', dataIndex: 'gpuCount', key: 'gpuCount', width: 130 },
+  { title: '资源规格', dataIndex: 'resourceSpec', key: 'resourceSpec' },
+  { title: '单价(元/卡时)', dataIndex: 'unitPrice', key: 'unitPrice', width: 140 },
+];
+
+// 计费明细列：根据当前查看的记录任务类型动态生成
+const detailRoleColumns = computed(() => {
+  if (!currentRecord.value) return [];
+  return getBillingDetailColumns(currentRecord.value.taskType);
+});
+
+function resetFilters() {
+  keyword.value = '';
+  taskType.value = undefined;
+  status.value = undefined;
+  currentPage.value = 1;
+}
+
+function openDetail(record: Record<string, any>) {
+  currentRecord.value = record as BillingRecord;
+  detailOpen.value = true;
+}
+
+function jumpToTask(record: Record<string, any>) {
+  router.push(`/user-task/latest/training/detail/${record.taskId}`);
+}
 </script>
 
 <template>
-  <div class="min-h-full bg-gray-50 p-4">
-    <Card class="mb-4" title="钱包">
-      <div class="mb-2">余额：¥0.00</div>
-      <div class="mb-3 text-gray-500">上次充值：暂无记录</div>
-      <Space>
-        <Button type="primary">充值</Button><Button>充值记录</Button>
-      </Space>
-    </Card>
-
-    <Card class="mb-4" title="账单概览">
-      <Space class="mb-3">
-        <Button
-          :type="period === 'day' ? 'primary' : 'default'"
-          size="small"
-          @click="period = 'day'"
-        >
-          日
-        </Button>
-        <Button
-          :type="period === 'week' ? 'primary' : 'default'"
-          size="small"
-          @click="period = 'week'"
-        >
-          周
-        </Button>
-        <Button
-          :type="period === 'month' ? 'primary' : 'default'"
-          size="small"
-          @click="period = 'month'"
-        >
-          月
-        </Button>
-        <Button
-          :type="period === 'quarter' ? 'primary' : 'default'"
-          size="small"
-          @click="period = 'quarter'"
-        >
-          季度
-        </Button>
-        <Button
-          :type="period === 'year' ? 'primary' : 'default'"
-          size="small"
-          @click="period = 'year'"
-        >
-          年
-        </Button>
-      </Space>
-      <Row :gutter="12">
-        <Col :span="6"><Card size="small">总金额：¥0.00</Card></Col>
-        <Col :span="6"><Card size="small">总使用时长：45.00时</Card></Col>
-        <Col :span="6"><Card size="small">已支付：¥0.00</Card></Col>
-        <Col :span="6"><Card size="small">预算利用率：0.00%</Card></Col>
-      </Row>
-    </Card>
-
-    <Card class="mb-4" title="预算管理">
-      <Space class="mb-2"><Button>配置预算</Button></Space>
-      <div>总预算：¥0.00 使用数量：¥0.00 剩余：¥0.00 预算利用率：0.00%</div>
-    </Card>
-
-    <Card title="账单明细">
-      <template #title>
-        <span class="text-base font-semibold">账单明细</span>
+  <div>
+    <ListPageLayout>
+      <template #before>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div class="rounded-xl border border-neutral-100 bg-white p-4 shadow-sm">
+            <div class="text-xs text-slate-400">累计费用</div>
+            <div class="mt-2 text-2xl font-semibold text-slate-800">
+              {{ formatMoney(overview.amount) }}
+            </div>
+          </div>
+          <div class="rounded-xl border border-neutral-100 bg-white p-4 shadow-sm">
+            <div class="text-xs text-slate-400">累计 GPU 卡时</div>
+            <div class="mt-2 text-2xl font-semibold text-slate-800">
+              {{ formatGpuHours(overview.gpuHours) }}
+            </div>
+          </div>
+          <div class="rounded-xl border border-neutral-100 bg-white p-4 shadow-sm">
+            <div class="text-xs text-slate-400">计费中任务</div>
+            <div class="mt-2 text-2xl font-semibold text-blue-600">
+              {{ overview.running }}
+            </div>
+          </div>
+        </div>
       </template>
-      <div class="mb-4 pb-4 border-b border-gray-100">
-        <Space wrap>
+
+      <template #filters>
+        <div class="flex flex-wrap items-center gap-4">
           <DatePicker.RangePicker />
-          <Select
-            v-model:value="user"
+          <Input
+            v-model:value="keyword"
             allow-clear
-            placeholder="请选择用户"
-            style="width: 180px"
-            :options="[{ label: 'test01', value: 'test01' }]"
+            placeholder="搜索费用单号/任务"
+            style="width: 220px"
           />
-          <Input placeholder="搜索账单项" style="width: 220px" />
-          <Button type="primary">筛选</Button>
-          <Button @click="user = undefined">重置</Button>
-          <Button>导出</Button>
-        </Space>
-      </div>
+          <Select
+            v-model:value="taskType"
+            allow-clear
+            placeholder="任务类型"
+            style="width: 140px"
+            :options="taskTypeOptions"
+          />
+          <Select
+            v-model:value="status"
+            allow-clear
+            placeholder="计费状态"
+            style="width: 140px"
+            :options="statusOptions"
+          />
+        </div>
+      </template>
+      <template #filterActions>
+        <Button type="primary" @click="currentPage = 1">筛选</Button>
+        <Button @click="resetFilters">重置</Button>
+      </template>
+      <template #toolbar>
+        <Button @click="showInfo('已导出费用记录（原型）')">导出</Button>
+      </template>
+
       <Table
         row-key="id"
-        :data-source="rows.filter((r) => !user || r.user === user)"
-        :columns="[
-          { title: '用户名', dataIndex: 'user' },
-          { title: '账单类型', dataIndex: 'type' },
-          { title: '账单项', dataIndex: 'item' },
-          { title: '资源用量', dataIndex: 'usage' },
-          {
-            title: '费用',
-            dataIndex: 'fee',
-            customRender: ({ text }) => `¥${Number(text).toFixed(2)}`,
-          },
-          { title: '账单时间', dataIndex: 'time' },
-        ]"
-      />
-    </Card>
+        :columns="columns"
+        :data-source="pagedRows"
+        :pagination="false"
+        :scroll="{ x: 1200 }"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'taskName'">
+            <div class="flex flex-col">
+              <span class="font-medium text-slate-800">{{ record.taskName }}</span>
+              <span class="text-xs text-slate-400">{{ record.taskId }}</span>
+            </div>
+          </template>
+          <template v-else-if="column.key === 'gpuHours'">
+            {{ formatGpuHours(record.gpuHours) }} 卡时
+          </template>
+          <template v-else-if="column.key === 'gpuCount'">
+            {{ getRecordGpuCount(record as BillingRecord) }} 卡
+          </template>
+          <template v-else-if="column.key === 'unitPrice'">
+            {{ formatMoney(getAverageUnitPrice(record as BillingRecord)) }}/卡时
+          </template>
+          <template v-else-if="column.key === 'resourceSpec'">
+            <div class="flex flex-col">
+              <span class="font-medium text-slate-800">
+                {{ getResourceParts(record.resourceSpec).gpuModel }}
+              </span>
+              <span class="text-xs text-slate-400">
+                模式：{{ getResourceParts(record.resourceSpec).resourceMode }} ·
+                实例：{{ getRecordInstanceCount(record as BillingRecord) }} 个
+              </span>
+            </div>
+          </template>
+          <template v-else-if="column.key === 'amount'">
+            <span class="font-semibold text-slate-800">{{
+              formatMoney(record.amount)
+            }}</span>
+          </template>
+          <template v-else-if="column.key === 'billingStatus'">
+            <Tag :color="record.billingStatus === '计费中' ? 'processing' : 'default'">
+              {{ record.billingStatus }}
+            </Tag>
+          </template>
+          <template v-else-if="column.key === 'action'">
+            <Space>
+              <Button type="link" size="small" @click="openDetail(record)">
+                详情
+              </Button>
+              <Button type="link" size="small" @click="jumpToTask(record)">
+                任务
+              </Button>
+            </Space>
+          </template>
+        </template>
+      </Table>
+
+      <div class="fn-list-pagination flex items-center justify-end">
+        <Pagination
+          v-model:current="currentPage"
+          v-model:page-size="pageSize"
+          :total="filteredRows.length"
+          :show-size-changer="true"
+          :show-quick-jumper="true"
+          :page-size-options="['10', '20', '50', '100']"
+        />
+      </div>
+    </ListPageLayout>
+
+    <Drawer
+      v-model:open="detailOpen"
+      width="760"
+      title="费用详情"
+      placement="right"
+    >
+      <div v-if="currentRecord" class="space-y-5">
+        <Descriptions bordered size="small" title="基础信息" :column="2">
+          <DescriptionsItem label="费用单号">
+            {{ currentRecord.id }}
+          </DescriptionsItem>
+          <DescriptionsItem label="计费状态">
+            <Tag
+              :color="
+                currentRecord.billingStatus === '计费中'
+                  ? 'processing'
+                  : 'default'
+              "
+            >
+              {{ currentRecord.billingStatus }}
+            </Tag>
+          </DescriptionsItem>
+          <DescriptionsItem label="任务名称">
+            {{ currentRecord.taskName }}
+          </DescriptionsItem>
+          <DescriptionsItem label="任务ID">
+            {{ currentRecord.taskId }}
+          </DescriptionsItem>
+          <DescriptionsItem label="任务类型">
+            {{ currentRecord.taskType }}
+          </DescriptionsItem>
+          <DescriptionsItem label="运行时长">
+            {{ currentRecord.runtime }}
+          </DescriptionsItem>
+          <DescriptionsItem label="总GPU卡时">
+            {{ formatGpuHours(currentRecord.gpuHours) }}
+          </DescriptionsItem>
+          <DescriptionsItem label="当前费用">
+            <span class="font-semibold text-blue-600">{{
+              formatMoney(currentRecord.amount)
+            }}</span>
+          </DescriptionsItem>
+          <DescriptionsItem label="开始时间">
+            {{ currentRecord.startTime }}
+          </DescriptionsItem>
+          <DescriptionsItem label="结束时间">
+            {{ currentRecord.endTime || '-' }}
+          </DescriptionsItem>
+        </Descriptions>
+
+        <Descriptions bordered size="small" title="资源规格明细" :column="2">
+          <DescriptionsItem label="GPU型号">
+            {{ getResourceParts(currentRecord.resourceSpec).gpuModel }}
+          </DescriptionsItem>
+          <DescriptionsItem label="资源模式">
+            {{ getResourceParts(currentRecord.resourceSpec).resourceMode }}
+          </DescriptionsItem>
+          <DescriptionsItem label="GPU数量">
+            {{ getRecordGpuCount(currentRecord) }} 卡
+          </DescriptionsItem>
+          <DescriptionsItem label="实例数量">
+            {{ getRecordInstanceCount(currentRecord) }} 个
+          </DescriptionsItem>
+          <DescriptionsItem label="计费用量">
+            {{ formatGpuHours(currentRecord.gpuHours) }} 卡时
+          </DescriptionsItem>
+          <DescriptionsItem label="平均单价">
+            {{ formatMoney(getAverageUnitPrice(currentRecord)) }} / 卡时
+          </DescriptionsItem>
+          <DescriptionsItem label="费用金额">
+            {{ formatMoney(currentRecord.amount) }} 元
+          </DescriptionsItem>
+          <DescriptionsItem label="计费单位">
+            元 / 卡时
+          </DescriptionsItem>
+        </Descriptions>
+
+        <div>
+          <div class="mb-3 text-base font-medium text-slate-800">
+            计费明细（{{ currentRecord.taskType }}）
+          </div>
+          <Table
+            row-key="role"
+            size="small"
+            :columns="detailRoleColumns"
+            :data-source="currentRecord.roles"
+            :pagination="false"
+          >
+            <template #bodyCell="{ column, record }">
+              <template v-if="column.key === 'replicas'">
+                {{ record.replicas }} 个
+              </template>
+              <template v-else-if="column.key === 'gpuCount'">
+                {{ record.gpuCount }} 卡
+              </template>
+              <template v-else-if="column.key === 'unitPrice'">
+                {{ formatMoney(record.unitPrice) }}
+              </template>
+              <template v-else-if="column.key === 'gpuHours'">
+                {{ formatGpuHours(record.gpuHours) }} 卡时
+              </template>
+              <template v-else-if="column.key === 'amount'">
+                <span class="font-semibold text-slate-800">{{
+                  formatMoney(record.amount)
+                }}</span>
+              </template>
+            </template>
+          </Table>
+        </div>
+
+        <div class="flex justify-end">
+          <Button type="primary" @click="jumpToTask(currentRecord)">
+            查看关联任务
+          </Button>
+        </div>
+      </div>
+    </Drawer>
   </div>
 </template>
