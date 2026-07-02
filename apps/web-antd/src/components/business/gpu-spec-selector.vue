@@ -1,20 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 
-import {
-  Button,
-  Input,
-  Modal,
-  Select,
-  Space,
-  Table,
-} from 'ant-design-vue';
+import { Button, Input, Modal, Select, Space, Table } from 'ant-design-vue';
 
 import {
   findGpuSpecOption,
   getAvailableGpuSpecOptions,
-  type GpuSpecOption,
 } from '#/utils/resource-options';
+import type { GpuSpecOption } from '#/utils/resource-options';
 
 const props = withDefaults(
   defineProps<{
@@ -42,7 +35,8 @@ const filteredOptions = computed(() => {
   return options.value.filter((item) => {
     const text = `${item.nodeName} ${item.ipAddress} ${item.gpuModel} ${item.resourceMode} ${item.clusterName}`;
     return (
-      (!keyword.value || text.toLowerCase().includes(keyword.value.toLowerCase())) &&
+      (!keyword.value ||
+        text.toLowerCase().includes(keyword.value.toLowerCase())) &&
       (!resourceMode.value || item.resourceMode === resourceMode.value)
     );
   });
@@ -59,9 +53,19 @@ const resourceModeOptions = computed(() =>
 
 const columns = [
   { title: 'GPU型号', dataIndex: 'gpuModel', key: 'gpuModel', width: 200 },
-  { title: '集群名称', dataIndex: 'clusterName', key: 'clusterName', width: 120 },
+  {
+    title: '集群名称',
+    dataIndex: 'clusterName',
+    key: 'clusterName',
+    width: 120,
+  },
   { title: '单卡显存', dataIndex: 'gpuMemory', key: 'gpuMemory', width: 96 },
-  { title: '可用数量', dataIndex: 'availableGpu', key: 'availableGpu', width: 88 },
+  {
+    title: '可用数量',
+    dataIndex: 'availableGpu',
+    key: 'availableGpu',
+    width: 88,
+  },
   { title: 'CPU', dataIndex: 'cpu', key: 'cpu', width: 72 },
   { title: '内存', dataIndex: 'memory', key: 'memory', width: 80 },
   { title: '系统盘', dataIndex: 'systemDisk', key: 'systemDisk', width: 80 },
@@ -140,8 +144,12 @@ function resetFilters() {
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'gpuModel'">
               <div class="flex flex-col">
-                <span class="font-medium text-slate-800">{{ record.gpuModel }}</span>
-                <span class="text-xs text-gray-400">{{ record.resourceMode }}</span>
+                <span class="font-medium text-slate-800">{{
+                  record.gpuModel
+                }}</span>
+                <span class="text-xs text-gray-400">{{
+                  record.resourceMode
+                }}</span>
               </div>
             </template>
             <template v-else-if="column.key === 'availableGpu'">

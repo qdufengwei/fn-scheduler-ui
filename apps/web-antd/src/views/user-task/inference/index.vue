@@ -354,9 +354,14 @@ const resetFilters = () => {
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'name'">
             <div class="flex flex-col">
-              <a class="text-blue-600 hover:text-blue-700 cursor-pointer">{{
-                record.name
-              }}</a>
+              <a
+                class="text-blue-600 hover:text-blue-700 cursor-pointer"
+                @click="
+                  router.push(`/user-task/latest/inference/detail/${record.id}`)
+                "
+              >
+                {{ record.name }}
+              </a>
               <span class="text-xs text-gray-400">{{ record.id }}</span>
             </div>
           </template>
@@ -375,7 +380,13 @@ const resetFilters = () => {
           </template>
           <template v-else-if="column.key === 'action'">
             <Space :size="12">
-              <a @click="showNotify(`查看推理服务 ${record.id}`)">详情</a>
+              <a
+                @click="
+                  router.push(`/user-task/latest/inference/detail/${record.id}`)
+                "
+              >
+                详情
+              </a>
               <a
                 :class="{
                   'pointer-events-none text-gray-300':

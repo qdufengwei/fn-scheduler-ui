@@ -20,6 +20,45 @@ export interface BillingSummary {
   roles: BillingRoleSummary[];
 }
 
+/**
+ * 费用记录基本信息中的时间字段：
+ * - 开始时间：费用计费起始时间
+ * - 结束时间：计费结束时间；运行中的任务为空字符串（表示至今/实时）
+ */
+export interface FeeRecordTimeRange {
+  endTime: string;
+  startTime: string;
+}
+
+/**
+ * 单条费用记录。实时费用与历史费用记录共用此结构。
+ * - billingStatus：计费状态
+ * - runtime：运行时长字符串（如 `1032h 40m 34s`），用于折算 GPU 卡时与费用
+ * - roles：各角色的资源规格与基础价格
+ * - summary 由 calculateBillingSummary(roles, parseRuntimeToHours(runtime)) 计算，
+ *   组件层缓存该结果以驱动统计卡与明细表渲染。
+ */
+export interface FeeRecord extends FeeRecordTimeRange {
+  billingStatus: '计费中' | '已结算' | '已停止' | '异常';
+  id: string;
+  remark?: string;
+  roles: BillingRole[];
+  runtime: string;
+}
+
+/** 计费明细表列定义：训练/微调/推理详情页费用记录共用 */
+export const feeRecordColumns = [
+  { title: '角色', dataIndex: 'role', key: 'role' },
+  { title: '实例数量', dataIndex: 'replicas', key: 'replicas', width: 100 },
+  { title: '资源规格', dataIndex: 'resourceSpec', key: 'resourceSpec' },
+  { title: 'GPU数量', dataIndex: 'gpuCount', key: 'gpuCount', width: 100 },
+  { title: 'CPU(核)', dataIndex: 'cpu', key: 'cpu', width: 80 },
+  { title: '内存(GiB)', dataIndex: 'memory', key: 'memory', width: 100 },
+  { title: '基础价格', dataIndex: 'unitPrice', key: 'unitPrice', width: 130 },
+  { title: '已产生卡时', dataIndex: 'gpuHours', key: 'gpuHours', width: 130 },
+  { title: '已产生费用', dataIndex: 'amount', key: 'amount', width: 130 },
+] as const;
+
 export function formatMoney(value: number) {
   return `¥${Number(value || 0).toLocaleString('zh-CN', {
     maximumFractionDigits: 2,
@@ -55,7 +94,9 @@ export function calculateBillingSummary(
   const safeElapsedHours = Math.max(0, elapsedHours || 0);
   const roleRows = roles.map((role) => {
     const gpuHours =
-      safeElapsedHours * Math.max(0, role.replicas) * Math.max(0, role.gpuCount);
+      safeElapsedHours *
+      Math.max(0, role.replicas) *
+      Math.max(0, role.gpuCount);
     const amount = gpuHours * Math.max(0, role.unitPrice);
 
     return {

@@ -150,6 +150,30 @@ const routes: RouteRecordRaw[] = [
         name: 'UserTrainingDetail',
         path: '/user-task/latest/training/detail/:id',
       },
+      {
+        component: () => import('#/views/user-task/finetune/detail.vue'),
+        meta: {
+          title: '微调任务详情',
+          hideInMenu: true,
+          hideInBreadcrumb: true,
+          hideInTab: true,
+          activePath: '/user-task/latest/finetune',
+        },
+        name: 'UserFinetuneDetail',
+        path: '/user-task/latest/finetune/detail/:id',
+      },
+      {
+        component: () => import('#/views/user-task/inference/detail.vue'),
+        meta: {
+          title: '推理服务详情',
+          hideInMenu: true,
+          hideInBreadcrumb: true,
+          hideInTab: true,
+          activePath: '/user-task/latest/inference',
+        },
+        name: 'UserInferenceDetail',
+        path: '/user-task/latest/inference/detail/:id',
+      },
     ],
   },
 ];

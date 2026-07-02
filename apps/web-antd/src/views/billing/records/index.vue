@@ -17,10 +17,8 @@ import {
 } from 'ant-design-vue';
 
 import ListPageLayout from '#/components/business/list-page-layout.vue';
-import {
-  type BillingRecord,
-  MOCK_BILLING_RECORDS,
-} from '#/mock/billing-records';
+import { MOCK_BILLING_RECORDS } from '#/mock/billing-records';
+import type { BillingRecord } from '#/mock/billing-records';
 import {
   formatGpuHours,
   formatMoney,
@@ -43,10 +41,12 @@ const currentRecord = ref<BillingRecord>();
 const taskTypeOptions = ['训练任务', '模型微调', '推理服务', '开发机'].map(
   (value) => ({ label: value, value }),
 );
-const statusOptions = ['排队中', '运行中', '已完成', '已停止', '异常'].map((value) => ({
-  label: value,
-  value,
-}));
+const statusOptions = ['排队中', '运行中', '已完成', '已停止', '异常'].map(
+  (value) => ({
+    label: value,
+    value,
+  }),
+);
 const tenantOptions = Array.from(
   new Set(MOCK_BILLING_RECORDS.map((item) => item.tenant)),
 ).map((value) => ({ label: value, value }));
@@ -58,7 +58,8 @@ const filteredRows = computed(() => {
   return MOCK_BILLING_RECORDS.filter((item) => {
     const text = `${item.id} ${item.taskId} ${item.taskName} ${item.user} ${item.userId}`;
     return (
-      (!keyword.value || text.toLowerCase().includes(keyword.value.toLowerCase())) &&
+      (!keyword.value ||
+        text.toLowerCase().includes(keyword.value.toLowerCase())) &&
       (!taskType.value || item.taskType === taskType.value) &&
       (!status.value || item.taskStatus === status.value) &&
       (!tenant.value || item.tenant === tenant.value) &&
@@ -81,7 +82,12 @@ const columns = [
   { title: '总GPU卡时', dataIndex: 'gpuHours', key: 'gpuHours', width: 110 },
   { title: '当前费用', dataIndex: 'amount', key: 'amount', width: 120 },
   { title: '状态', dataIndex: 'taskStatus', key: 'taskStatus', width: 100 },
-  { title: '计费方式', dataIndex: 'billingMethod', key: 'billingMethod', width: 100 },
+  {
+    title: '计费方式',
+    dataIndex: 'billingMethod',
+    key: 'billingMethod',
+    width: 100,
+  },
   { title: '用户ID', dataIndex: 'userId', key: 'userId', width: 100 },
   { title: '操作', key: 'action', fixed: 'right' as const, width: 160 },
 ];
@@ -174,7 +180,9 @@ function jumpToTask(record: Record<string, any>) {
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'taskName'">
-            <span class="font-medium text-slate-800">{{ record.taskName }}</span>
+            <span class="font-medium text-slate-800">{{
+              record.taskName
+            }}</span>
           </template>
           <template v-else-if="column.key === 'userId'">
             <span class="font-mono text-slate-600">{{ record.userId }}</span>
@@ -226,7 +234,9 @@ function jumpToTask(record: Record<string, any>) {
     >
       <div v-if="currentRecord" class="space-y-6">
         <!-- 顶部费用概览卡 -->
-        <div class="rounded-xl bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 p-5">
+        <div
+          class="rounded-xl bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 p-5"
+        >
           <div class="flex items-center justify-between">
             <div>
               <div class="text-sm text-slate-500 mb-1">当前费用</div>
@@ -236,54 +246,96 @@ function jumpToTask(record: Record<string, any>) {
             </div>
             <div class="text-right">
               <div class="text-sm text-slate-500 mb-1">计费方式</div>
-              <div class="text-sm font-medium text-slate-700">按实际运行卡时</div>
+              <div class="text-sm font-medium text-slate-700">
+                按实际运行卡时
+              </div>
             </div>
           </div>
         </div>
 
         <!-- 费用信息 -->
         <div>
-          <h4 class="text-sm font-semibold text-slate-400 uppercase tracking-wide mb-3">费用信息</h4>
+          <h4
+            class="text-sm font-semibold text-slate-400 uppercase tracking-wide mb-3"
+          >
+            费用信息
+          </h4>
           <div class="grid grid-cols-2 gap-x-8 gap-y-3 text-sm">
-            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+            <div
+              class="flex items-center justify-between py-1.5 border-b border-slate-50"
+            >
               <span class="text-slate-400">费用编号</span>
-              <span class="font-medium text-slate-700">{{ currentRecord.id }}</span>
+              <span class="font-medium text-slate-700">{{
+                currentRecord.id
+              }}</span>
             </div>
-            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+            <div
+              class="flex items-center justify-between py-1.5 border-b border-slate-50"
+            >
               <span class="text-slate-400">任务状态</span>
               <Tag>{{ currentRecord.taskStatus }}</Tag>
             </div>
-            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+            <div
+              class="flex items-center justify-between py-1.5 border-b border-slate-50"
+            >
               <span class="text-slate-400">任务名称</span>
-              <span class="font-medium text-slate-700">{{ currentRecord.taskName }}</span>
+              <span class="font-medium text-slate-700">{{
+                currentRecord.taskName
+              }}</span>
             </div>
-            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+            <div
+              class="flex items-center justify-between py-1.5 border-b border-slate-50"
+            >
               <span class="text-slate-400">任务ID</span>
-              <span class="font-mono text-sm text-slate-700">{{ currentRecord.taskId }}</span>
+              <span class="font-mono text-sm text-slate-700">{{
+                currentRecord.taskId
+              }}</span>
             </div>
-            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+            <div
+              class="flex items-center justify-between py-1.5 border-b border-slate-50"
+            >
               <span class="text-slate-400">任务类型</span>
-              <span class="font-medium text-slate-700">{{ currentRecord.taskType }}</span>
+              <span class="font-medium text-slate-700">{{
+                currentRecord.taskType
+              }}</span>
             </div>
-            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+            <div
+              class="flex items-center justify-between py-1.5 border-b border-slate-50"
+            >
               <span class="text-slate-400">用户</span>
-              <span class="text-slate-700">{{ currentRecord.user }}（{{ currentRecord.userId }}）</span>
+              <span class="text-slate-700"
+                >{{ currentRecord.user }}（{{ currentRecord.userId }}）</span
+              >
             </div>
-            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+            <div
+              class="flex items-center justify-between py-1.5 border-b border-slate-50"
+            >
               <span class="text-slate-400">运行时长</span>
-              <span class="font-medium text-slate-700">{{ currentRecord.runtime }}</span>
+              <span class="font-medium text-slate-700">{{
+                currentRecord.runtime
+              }}</span>
             </div>
-            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+            <div
+              class="flex items-center justify-between py-1.5 border-b border-slate-50"
+            >
               <span class="text-slate-400">总GPU卡时</span>
-              <span class="font-medium text-slate-700">{{ formatGpuHours(currentRecord.gpuHours) }}</span>
+              <span class="font-medium text-slate-700">{{
+                formatGpuHours(currentRecord.gpuHours)
+              }}</span>
             </div>
-            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+            <div
+              class="flex items-center justify-between py-1.5 border-b border-slate-50"
+            >
               <span class="text-slate-400">开始时间</span>
               <span class="text-slate-700">{{ currentRecord.startTime }}</span>
             </div>
-            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
+            <div
+              class="flex items-center justify-between py-1.5 border-b border-slate-50"
+            >
               <span class="text-slate-400">结束时间</span>
-              <span class="text-slate-700">{{ currentRecord.endTime || '-' }}</span>
+              <span class="text-slate-700">{{
+                currentRecord.endTime || '-'
+              }}</span>
             </div>
           </div>
         </div>

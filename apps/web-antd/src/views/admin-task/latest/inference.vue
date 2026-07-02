@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useRouter } from 'vue-router';
 
 import { RotateCw, Search, X } from '@vben/icons';
 
@@ -17,6 +18,7 @@ import {
 import ListPageLayout from '#/components/business/list-page-layout.vue';
 import { showNotify } from '#/utils/notify';
 
+const router = useRouter();
 const selectedTenant = ref<string>();
 const searchText = ref('');
 const rowSelection = ref<number[]>([]);
@@ -95,6 +97,7 @@ const inferenceData = ref<any[]>([
   {
     id: 1,
     name: 'qwen2.5-72b-instruct-01',
+    taskId: 'INF-001',
     modelName: 'Qwen2.5-72B-Instruct',
     framework: 'vLLM',
     status: '运行中',
@@ -110,6 +113,7 @@ const inferenceData = ref<any[]>([
   {
     id: 2,
     name: 'llama3-70b-serve-02',
+    taskId: 'INF-002',
     modelName: 'Llama3-70B',
     framework: 'TGI',
     status: '运行中',
@@ -125,6 +129,7 @@ const inferenceData = ref<any[]>([
   {
     id: 3,
     name: 'chatglm3-6b-api-03',
+    taskId: 'INF-003',
     modelName: 'ChatGLM3-6B',
     framework: 'vLLM',
     status: '已停止',
@@ -140,6 +145,7 @@ const inferenceData = ref<any[]>([
   {
     id: 4,
     name: 'deepseek-v2-chat-04',
+    taskId: 'INF-004',
     modelName: 'DeepSeek-V2-Chat',
     framework: 'vLLM',
     status: '运行中',
@@ -155,6 +161,7 @@ const inferenceData = ref<any[]>([
   {
     id: 5,
     name: 'yi-1.5-34b-serve-05',
+    taskId: 'INF-005',
     modelName: 'Yi-1.5-34B-Chat',
     framework: 'TGI',
     status: '等待中',
@@ -170,6 +177,7 @@ const inferenceData = ref<any[]>([
   {
     id: 6,
     name: 'baichuan2-13b-api-06',
+    taskId: 'INF-006',
     modelName: 'Baichuan2-13B-Chat',
     framework: 'vLLM',
     status: '失败',
@@ -185,6 +193,7 @@ const inferenceData = ref<any[]>([
   {
     id: 7,
     name: 'internlm2-20b-serve-07',
+    taskId: 'INF-007',
     modelName: 'InternLM2-20B',
     framework: 'vLLM',
     status: '运行中',
@@ -200,6 +209,7 @@ const inferenceData = ref<any[]>([
   {
     id: 8,
     name: 'mistral-7b-api-08',
+    taskId: 'INF-008',
     modelName: 'Mistral-7B-Instruct',
     framework: 'TGI',
     status: '运行中',
@@ -335,8 +345,18 @@ const handleReset = () => {
       <template #bodyCell="{ column, record }">
         <template v-if="column.dataIndex === 'name'">
           <div class="flex flex-col gap-0.5">
-            <a class="text-blue-600">{{ record.name }}</a>
-            <span class="text-xs text-gray-400 font-mono">{{ record.id }}</span>
+            <a
+              class="text-blue-600 cursor-pointer"
+              @click="
+                router.push(
+                  `/admin-task/latest/inference/detail/${record.taskId}`,
+                )
+              "
+              >{{ record.name }}</a
+            >
+            <span class="text-xs text-gray-400 font-mono">{{
+              record.taskId
+            }}</span>
           </div>
         </template>
         <template v-if="column.dataIndex === 'tenant'">
@@ -351,14 +371,24 @@ const handleReset = () => {
           </Tag>
         </template>
         <template v-if="column.dataIndex === 'action'">
-          <Popconfirm
-            title="确认删除该任务？"
-            ok-text="确认"
-            cancel-text="取消"
-            @confirm="showNotify(`删除任务 ${record.name}`)"
-          >
-            <a class="text-red-500">删除</a>
-          </Popconfirm>
+          <Space :size="12">
+            <a
+              @click="
+                router.push(
+                  `/admin-task/latest/inference/detail/${record.taskId}`,
+                )
+              "
+              >详情</a
+            >
+            <Popconfirm
+              title="确认删除该任务？"
+              ok-text="确认"
+              cancel-text="取消"
+              @confirm="showNotify(`删除任务 ${record.name}`)"
+            >
+              <a class="text-red-500">删除</a>
+            </Popconfirm>
+          </Space>
         </template>
       </template>
       <template #emptyText>

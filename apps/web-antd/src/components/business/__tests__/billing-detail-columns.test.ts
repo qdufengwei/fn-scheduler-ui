@@ -29,10 +29,45 @@ const BILLING_UTILS_PATH = resolve(
 
 // 各任务类型的计费明细列（不含 dataIndex 映射，仅列名）
 const TASK_TYPE_COLUMNS: Record<string, string[]> = {
-  训练任务: ['角色', '实例数量', '资源规格', 'GPU数量', 'CPU(核)', '内存(GiB)', '基础价格', '已产生卡时', '已产生费用'],
-  模型微调: ['资源规格', 'GPU数量', 'CPU(核)', '内存(GiB)', '基础价格', '已产生卡时', '已产生费用'],
-  推理服务: ['实例数量', '资源规格', 'GPU数量', 'CPU(核)', '内存(GiB)', '基础价格', '已产生卡时', '已产生费用'],
-  开发机: ['资源规格', 'GPU数量', 'CPU(核)', '内存(GiB)', '基础价格', '已产生卡时', '已产生费用'],
+  训练任务: [
+    '角色',
+    '实例数量',
+    '资源规格',
+    'GPU数量',
+    'CPU(核)',
+    '内存(GiB)',
+    '基础价格',
+    '已产生卡时',
+    '已产生费用',
+  ],
+  模型微调: [
+    '资源规格',
+    'GPU数量',
+    'CPU(核)',
+    '内存(GiB)',
+    '基础价格',
+    '已产生卡时',
+    '已产生费用',
+  ],
+  推理服务: [
+    '实例数量',
+    '资源规格',
+    'GPU数量',
+    'CPU(核)',
+    '内存(GiB)',
+    '基础价格',
+    '已产生卡时',
+    '已产生费用',
+  ],
+  开发机: [
+    '资源规格',
+    'GPU数量',
+    'CPU(核)',
+    '内存(GiB)',
+    '基础价格',
+    '已产生卡时',
+    '已产生费用',
+  ],
 };
 
 describe('getBillingDetailColumns function', () => {
@@ -63,7 +98,7 @@ describe('getBillingDetailColumns function', () => {
   });
 });
 
-describe('Admin billing detail - imports getBillingDetailColumns', () => {
+describe('admin billing detail - imports getBillingDetailColumns', () => {
   const content = existsSync(ADMIN_BILLING_PATH)
     ? readFileSync(ADMIN_BILLING_PATH, 'utf-8')
     : '';
@@ -94,7 +129,7 @@ describe('Admin billing detail - imports getBillingDetailColumns', () => {
   });
 });
 
-describe('User billing detail - imports getBillingDetailColumns', () => {
+describe('user billing detail - imports getBillingDetailColumns', () => {
   const content = existsSync(USER_BILLING_PATH)
     ? readFileSync(USER_BILLING_PATH, 'utf-8')
     : '';

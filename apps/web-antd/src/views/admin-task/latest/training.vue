@@ -306,7 +306,11 @@ const handleReset = () => {
           <div class="flex flex-col gap-0.5">
             <a
               class="font-medium text-blue-600 hover:text-blue-700"
-              @click="router.push(`/admin-task/latest/detail/${record.taskId}`)"
+              @click="
+                router.push(
+                  `/admin-task/latest/training/detail/${record.taskId}`,
+                )
+              "
               >{{ record.name }}</a
             >
             <span class="text-xs text-gray-400 font-mono">{{
@@ -331,7 +335,11 @@ const handleReset = () => {
         <template v-if="column.dataIndex === 'action'">
           <Space :size="12">
             <a
-              @click="router.push(`/admin-task/latest/detail/${record.taskId}`)"
+              @click="
+                router.push(
+                  `/admin-task/latest/training/detail/${record.taskId}`,
+                )
+              "
               >详情</a
             >
             <Popconfirm

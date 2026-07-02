@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { EchartsUIType } from '@vben/plugins/echarts';
+import type { BillingRole, FeeRecord } from '#/utils/billing';
 
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -44,8 +45,8 @@ import {
   formatGpuHours,
   formatMoney,
   parseRuntimeToHours,
-  type BillingRole,
 } from '#/utils/billing';
+import TaskFeeRecord from '#/components/business/task-fee-record.vue';
 
 const props = withDefaults(defineProps<Props>(), {
   backRouteName: '',
@@ -293,23 +294,88 @@ const billingRoles = computed(() => {
   ];
 });
 
-const billingSummary = computed(() =>
-  calculateBillingSummary(
-    billingRoles.value,
-    parseRuntimeToHours(tickingRuntime.value),
-  ),
-);
+// ==================== Tab: 费用记录 ====================
+// 实时费用记录：运行时长由计时器 tickingRuntime 实时驱动
+const realtimeFeeRecord = computed<FeeRecord>(() => ({
+  id: `RT-${taskId.value}`,
+  billingStatus: taskInfo.value.billingStatus,
+  runtime: tickingRuntime.value,
+  roles: billingRoles.value,
+  startTime: taskInfo.value.createTime,
+  // 运行中任务无固定结束时间，由子组件展示「至今」
+  endTime: taskInfo.value.status === '运行中' ? '' : taskInfo.value.createTime,
+}));
 
-const billingColumns = [
-  { title: '角色', dataIndex: 'role', key: 'role' },
-  { title: '实例数量', dataIndex: 'replicas', key: 'replicas', width: 100 },
-  { title: '资源规格', dataIndex: 'resourceSpec', key: 'resourceSpec' },
-  { title: 'GPU数量', dataIndex: 'gpuCount', key: 'gpuCount', width: 100 },
-  { title: 'CPU(核)', dataIndex: 'cpu', key: 'cpu', width: 80 },
-  { title: '内存(GiB)', dataIndex: 'memory', key: 'memory', width: 100 },
-  { title: '基础价格', dataIndex: 'unitPrice', key: 'unitPrice', width: 130 },
-  { title: '已产生卡时', dataIndex: 'gpuHours', key: 'gpuHours', width: 130 },
-  { title: '已产生费用', dataIndex: 'amount', key: 'amount', width: 130 },
+// 历史费用记录：每条数据结构与实时费用保持一致（含开始/结束时间）
+const historicalFeeRecords = ref<FeeRecord[]>([
+  {
+    id: 'FEE-202606300004',
+    billingStatus: '已结算',
+    runtime: '6h 30m 00s',
+    startTime: '2026-06-30 14:20:00',
+    endTime: '2026-06-30 20:50:00',
+    roles: [
+      {
+        cpu: 4,
+        gpuCount: 2,
+        memory: 16,
+        replicas: 1,
+        resourceSpec: 'NVIDIA-GPU-HBM2E-80GB / 弹性',
+        role: 'worker',
+        unitPrice: 15,
+      },
+    ],
+  },
+  {
+    id: 'FEE-202606290003',
+    billingStatus: '已结算',
+    runtime: '24h 0m 00s',
+    startTime: '2026-06-29 09:00:00',
+    endTime: '2026-06-30 09:00:00',
+    roles: [
+      {
+        cpu: 8,
+        gpuCount: 2,
+        memory: 64,
+        replicas: 2,
+        resourceSpec: 'NVIDIA-H100-HBM2E-80GB / 整卡',
+        role: 'worker',
+        unitPrice: 25.5,
+      },
+    ],
+  },
+  {
+    id: 'FEE-202606280002',
+    billingStatus: '已停止',
+    runtime: '18h 0m 00s',
+    startTime: '2026-06-28 10:30:00',
+    endTime: '2026-06-29 04:30:00',
+    roles: [
+      {
+        cpu: 4,
+        gpuCount: 1,
+        memory: 32,
+        replicas: 1,
+        resourceSpec: 'NVIDIA-GPU-HBM2E-80GB / vGPU',
+        role: 'worker',
+        unitPrice: 12,
+      },
+    ],
+  },
+]);
+
+// 历史费用记录展开行
+const expandedFeeIds = ref<string[]>([]);
+
+// 历史费用记录列表列定义
+const feeListColumns = [
+  { title: '记录编号', dataIndex: 'id', key: 'id', width: 140 },
+  { title: '开始时间', dataIndex: 'startTime', key: 'startTime', width: 160 },
+  { title: '结束时间', dataIndex: 'endTime', key: 'endTime', width: 160 },
+  { title: '运行时长', dataIndex: 'runtime', key: 'runtime', width: 120 },
+  { title: '总GPU卡时', key: 'gpuHours', width: 100 },
+  { title: '计费方式', key: 'billingMethod', width: 120 },
+  { title: '当前费用', key: 'amount', width: 100 },
 ];
 
 // UI 选项值
@@ -1136,77 +1202,6 @@ onMounted(() => {
                 </div>
               </div>
 
-              <!-- 实时费用 -->
-              <div class="pt-2">
-                <div class="mb-4 flex items-center justify-between">
-                  <h3 class="text-base font-bold text-slate-800">实时费用</h3>
-                  <Tag
-                    :color="
-                      taskInfo.billingStatus === '计费中' ? 'processing' : 'default'
-                    "
-                  >
-                    {{ taskInfo.billingStatus }}
-                  </Tag>
-                </div>
-                <div
-                  class="mb-4 grid grid-cols-1 gap-3 rounded-xl border border-slate-100 bg-slate-50/60 p-4 md:grid-cols-4"
-                >
-                  <div>
-                    <div class="text-xs text-slate-400">运行时长</div>
-                    <div class="mt-1 text-sm font-semibold text-slate-700">
-                      {{ tickingRuntime }}
-                    </div>
-                  </div>
-                  <div>
-                    <div class="text-xs text-slate-400">总 GPU 卡时</div>
-                    <div class="mt-1 text-sm font-semibold text-slate-700">
-                      {{ formatGpuHours(billingSummary.gpuHours) }}
-                    </div>
-                  </div>
-                  <div>
-                    <div class="text-xs text-slate-400">当前费用</div>
-                    <div class="mt-1 text-sm font-semibold text-blue-600">
-                      {{ formatMoney(billingSummary.amount) }}
-                    </div>
-                  </div>
-                  <div>
-                    <div class="text-xs text-slate-400">计费方式</div>
-                    <div class="mt-1 text-sm font-semibold text-slate-700">
-                      按实际运行卡时
-                    </div>
-                  </div>
-                </div>
-                <Table
-                  v-if="billingSummary.roles.length > 0"
-                  row-key="role"
-                  :columns="billingColumns"
-                  :data-source="billingSummary.roles"
-                  :pagination="false"
-                  size="small"
-                  class="rounded-lg overflow-hidden border border-slate-100"
-                >
-                  <template #bodyCell="{ column, record }">
-                    <template v-if="column.key === 'unitPrice'">
-                      {{ formatMoney(record.unitPrice) }}
-                    </template>
-                    <template v-else-if="column.key === 'gpuHours'">
-                      {{ formatGpuHours(record.gpuHours) }}
-                    </template>
-                    <template v-else-if="column.key === 'amount'">
-                      <span class="font-semibold text-slate-800">{{
-                        formatMoney(record.amount)
-                      }}</span>
-                    </template>
-                  </template>
-                </Table>
-                <div
-                  v-else
-                  class="rounded-lg border border-dashed border-slate-200 px-4 py-3 text-sm text-slate-400"
-                >
-                  当前任务未占用 GPU 资源，不产生 GPU 卡时费用。
-                </div>
-              </div>
-
               <!-- 实例信息 -->
               <div class="pt-2">
                 <h3 class="text-base font-bold text-slate-800 mb-4">
@@ -1340,6 +1335,72 @@ onMounted(() => {
                   </Card>
                 </Col>
               </Row>
+            </div>
+          </TabPane>
+
+          <!-- 费用记录 Tab -->
+          <TabPane key="billing" tab="费用记录">
+            <div class="py-4 space-y-6">
+              <!-- 实时费用 -->
+              <TaskFeeRecord
+                title="实时费用"
+                live
+                :record="realtimeFeeRecord"
+              />
+
+              <!-- 历史费用记录 -->
+              <div class="pt-2">
+                <h3 class="text-base font-bold text-slate-800 mb-4">
+                  历史费用记录
+                </h3>
+                <Table
+                  row-key="id"
+                  :columns="feeListColumns"
+                  :data-source="historicalFeeRecords"
+                  :pagination="false"
+                  :expandable="{
+                    expandedRowKeys: expandedFeeIds,
+                    onExpandedRowsChange: (keys: any[]) =>
+                      (expandedFeeIds = keys),
+                  }"
+                  size="middle"
+                  class="rounded-lg overflow-hidden border border-slate-100"
+                >
+                  <template #bodyCell="{ column, record }">
+                    <template v-if="column.key === 'gpuHours'">
+                      {{
+                        formatGpuHours(
+                          calculateBillingSummary(
+                            record.roles,
+                            parseRuntimeToHours(record.runtime),
+                          ).gpuHours,
+                        )
+                      }}
+                    </template>
+                    <template v-else-if="column.key === 'amount'">
+                      <span class="font-semibold text-blue-600">
+                        {{
+                          formatMoney(
+                            calculateBillingSummary(
+                              record.roles,
+                              parseRuntimeToHours(record.runtime),
+                            ).amount,
+                          )
+                        }}
+                      </span>
+                    </template>
+                    <template v-else-if="column.key === 'billingMethod'">
+                      按实际运行卡时
+                    </template>
+                    <template v-else-if="column.key === 'endTime'">
+                      {{ record.endTime || '-' }}
+                    </template>
+                  </template>
+                  <template #expandedRowRender="{ record }">
+                    <TaskFeeRecord :record="record" :show-summary="false" />
+                  </template>
+                </Table>
+              </div>
             </div>
           </TabPane>
 

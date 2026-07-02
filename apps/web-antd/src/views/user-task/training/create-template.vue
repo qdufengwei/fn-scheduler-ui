@@ -62,8 +62,7 @@ const totalCpu = computed(() =>
 );
 const totalMemory = computed(() =>
   resourceRoles.value.reduce(
-    (sum, role) =>
-      sum + Number(role.replicas || 0) * Number(role.memory || 0),
+    (sum, role) => sum + Number(role.replicas || 0) * Number(role.memory || 0),
     0,
   ),
 );
@@ -188,7 +187,9 @@ function handleSpecChange(
                     <GpuSpecSelector
                       v-model="role.specId"
                       :gpu-count="role.gpu"
-                      @selected-change="(option) => handleSpecChange(role, option)"
+                      @selected-change="
+                        (option) => handleSpecChange(role, option)
+                      "
                     />
                   </td>
                   <td class="p-3 border-b border-gray-200">

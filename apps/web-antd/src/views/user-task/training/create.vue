@@ -87,7 +87,6 @@ function handleSpecChange(
 ) {
   role.unitPrice = option?.unitPrice || 0;
 }
-
 </script>
 
 <template>
@@ -188,7 +187,9 @@ function handleSpecChange(
                     <GpuSpecSelector
                       v-model="role.specId"
                       :gpu-count="role.gpu"
-                      @selected-change="(option) => handleSpecChange(role, option)"
+                      @selected-change="
+                        (option) => handleSpecChange(role, option)
+                      "
                     />
                   </td>
                   <td class="p-3 border-b border-gray-200">

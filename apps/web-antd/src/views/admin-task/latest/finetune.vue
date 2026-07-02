@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useRouter } from 'vue-router';
 
 import { RotateCw, Search, X } from '@vben/icons';
 
@@ -17,6 +18,7 @@ import {
 import ListPageLayout from '#/components/business/list-page-layout.vue';
 import { showNotify } from '#/utils/notify';
 
+const router = useRouter();
 const selectedTenant = ref<string>();
 const searchText = ref('');
 const rowSelection = ref<number[]>([]);
@@ -87,6 +89,7 @@ const finetuneData = ref<any[]>([
   {
     id: 1,
     name: 'qwen2.5-72b-lora-01',
+    taskId: 'FT-1001',
     modelName: 'Qwen2.5-72B',
     status: '运行中',
     readyStatus: '就绪',
@@ -101,6 +104,7 @@ const finetuneData = ref<any[]>([
   {
     id: 2,
     name: 'llama3-70b-sft-02',
+    taskId: 'FT-1002',
     modelName: 'Llama3-70B',
     status: '运行中',
     readyStatus: '就绪',
@@ -115,6 +119,7 @@ const finetuneData = ref<any[]>([
   {
     id: 3,
     name: 'chatglm3-6b-lora-03',
+    taskId: 'FT-1003',
     modelName: 'ChatGLM3-6B',
     status: '已停止',
     readyStatus: '未就绪',
@@ -129,6 +134,7 @@ const finetuneData = ref<any[]>([
   {
     id: 4,
     name: 'deepseek-v2-sft-04',
+    taskId: 'FT-1004',
     modelName: 'DeepSeek-V2',
     status: '排队中',
     readyStatus: '未就绪',
@@ -143,6 +149,7 @@ const finetuneData = ref<any[]>([
   {
     id: 5,
     name: 'yi-1.5-34b-lora-05',
+    taskId: 'FT-1005',
     modelName: 'Yi-1.5-34B',
     status: '运行中',
     readyStatus: '就绪',
@@ -157,6 +164,7 @@ const finetuneData = ref<any[]>([
   {
     id: 6,
     name: 'baichuan2-13b-sft-06',
+    taskId: 'FT-1006',
     modelName: 'Baichuan2-13B',
     status: '已失败',
     readyStatus: '未就绪',
@@ -171,6 +179,7 @@ const finetuneData = ref<any[]>([
   {
     id: 7,
     name: 'internlm2-20b-lora-07',
+    taskId: 'FT-1007',
     modelName: 'InternLM2-20B',
     status: '运行中',
     readyStatus: '就绪',
@@ -185,6 +194,7 @@ const finetuneData = ref<any[]>([
   {
     id: 8,
     name: 'mistral-7b-sft-08',
+    taskId: 'FT-1008',
     modelName: 'Mistral-7B',
     status: '已停止',
     readyStatus: '未就绪',
@@ -309,8 +319,18 @@ const handleReset = () => {
       <template #bodyCell="{ column, record }">
         <template v-if="column.dataIndex === 'name'">
           <div class="flex flex-col gap-0.5">
-            <a class="text-blue-500">{{ record.name }}</a>
-            <span class="text-xs text-gray-400 font-mono">{{ record.id }}</span>
+            <a
+              class="text-blue-500 cursor-pointer"
+              @click="
+                router.push(
+                  `/admin-task/latest/finetune/detail/${record.taskId}`,
+                )
+              "
+              >{{ record.name }}</a
+            >
+            <span class="text-xs text-gray-400 font-mono">{{
+              record.taskId
+            }}</span>
           </div>
         </template>
         <template v-if="column.dataIndex === 'tenant'">
@@ -325,14 +345,24 @@ const handleReset = () => {
           </Tag>
         </template>
         <template v-if="column.dataIndex === 'action'">
-          <Popconfirm
-            title="确认删除该任务？"
-            ok-text="确认"
-            cancel-text="取消"
-            @confirm="showNotify(`删除任务 ${record.name}`)"
-          >
-            <a class="text-red-500">删除</a>
-          </Popconfirm>
+          <Space :size="12">
+            <a
+              @click="
+                router.push(
+                  `/admin-task/latest/finetune/detail/${record.taskId}`,
+                )
+              "
+              >详情</a
+            >
+            <Popconfirm
+              title="确认删除该任务？"
+              ok-text="确认"
+              cancel-text="取消"
+              @confirm="showNotify(`删除任务 ${record.name}`)"
+            >
+              <a class="text-red-500">删除</a>
+            </Popconfirm>
+          </Space>
         </template>
       </template>
       <template #emptyText>

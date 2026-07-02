@@ -9,9 +9,12 @@ import { describe, expect, it } from 'vitest';
  * BillingRecord 应包含 runtime（运行时长）、userId（区分用户）字段
  */
 const PROJECT_ROOT = resolve(__dirname, '../../../../../..');
-const MOCK_PATH = resolve(PROJECT_ROOT, 'apps/web-antd/src/mock/billing-records.ts');
+const MOCK_PATH = resolve(
+  PROJECT_ROOT,
+  'apps/web-antd/src/mock/billing-records.ts',
+);
 
-describe('BillingRecord mock data', () => {
+describe('billingRecord mock data', () => {
   const content = existsSync(MOCK_PATH) ? readFileSync(MOCK_PATH, 'utf-8') : '';
 
   it('should define BillingRecord interface with runtime field', () => {
