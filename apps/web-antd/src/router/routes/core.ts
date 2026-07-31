@@ -7,6 +7,7 @@ import { $t } from '#/locales';
 
 const BasicLayout = () => import('#/layouts/basic.vue');
 const AuthPageLayout = () => import('#/layouts/auth.vue');
+const PortalLayout = () => import('#/layouts/portal.vue');
 /** 全局404页面 */
 const fallbackNotFoundRoute: RouteRecordRaw = {
   component: () => import('#/views/_core/fallback/not-found.vue'),
@@ -70,7 +71,7 @@ const coreRoutes: RouteRecordRaw[] = [
         component: () =>
           import('#/views/_core/authentication/qrcode-login.vue'),
         meta: {
-          title: $t('page.auth.qrcodeLogin'),
+          title: $t('page.auth.qrCodeLogin'),
         },
       },
       {
@@ -88,6 +89,146 @@ const coreRoutes: RouteRecordRaw[] = [
         component: () => import('#/views/_core/authentication/register.vue'),
         meta: {
           title: $t('page.auth.register'),
+        },
+      },
+    ],
+  },
+  /** 门户路由 - 无需登录即可访问 */
+  {
+    component: PortalLayout,
+    meta: {
+      hideInTab: true,
+      title: 'Portal',
+    },
+    name: 'Portal',
+    path: '/portal',
+    redirect: '/portal/home',
+    children: [
+      {
+        name: 'PortalHome',
+        path: 'home',
+        component: () => import('#/views/portal/home/index.vue'),
+        meta: {
+          hideInMenu: true,
+          ignoreAccess: true,
+          title: '首页',
+        },
+      },
+      {
+        name: 'PortalMarket',
+        path: 'market',
+        component: () => import('#/views/portal/market/index.vue'),
+        meta: {
+          ignoreAccess: true,
+          title: '算力市场',
+        },
+      },
+      {
+        name: 'PortalMaasModel',
+        path: 'maas/model',
+        component: () => import('#/views/portal/maas/model/index.vue'),
+        meta: {
+          ignoreAccess: true,
+          title: 'MaaS-模型',
+        },
+      },
+      {
+        name: 'PortalMaasModelDetail',
+        path: 'maas/model/:id',
+        component: () => import('#/views/portal/maas/model/detail.vue'),
+        meta: {
+          ignoreAccess: true,
+          title: '模型详情',
+        },
+      },
+      {
+        name: 'PortalMaasDataset',
+        path: 'maas/dataset',
+        component: () => import('#/views/portal/maas/dataset/index.vue'),
+        meta: {
+          ignoreAccess: true,
+          title: 'MaaS-数据集',
+        },
+      },
+      {
+        name: 'PortalMaasDatasetDetail',
+        path: 'maas/dataset/:id',
+        component: () => import('#/views/portal/maas/dataset/detail.vue'),
+        meta: {
+          ignoreAccess: true,
+          title: '数据集详情',
+        },
+      },
+      {
+        name: 'PortalAiDev',
+        path: 'ai-dev',
+        component: () => import('#/views/portal/ai-dev/index.vue'),
+        meta: {
+          ignoreAccess: true,
+          title: 'AI开发',
+        },
+      },
+      {
+        name: 'PortalAiDevTraining',
+        path: 'ai-dev/training',
+        component: () => import('#/views/portal/ai-dev/training.vue'),
+        meta: {
+          ignoreAccess: true,
+          title: '训练任务',
+        },
+      },
+      {
+        name: 'PortalAiDevFineTuning',
+        path: 'ai-dev/fine-tuning',
+        component: () => import('#/views/portal/ai-dev/fine-tuning.vue'),
+        meta: {
+          ignoreAccess: true,
+          title: '模型微调',
+        },
+      },
+      {
+        name: 'PortalAiDevInference',
+        path: 'ai-dev/inference',
+        component: () => import('#/views/portal/ai-dev/inference.vue'),
+        meta: {
+          ignoreAccess: true,
+          title: '推理任务',
+        },
+      },
+      {
+        name: 'PortalAiDevDevMachine',
+        path: 'ai-dev/dev-machine',
+        component: () => import('#/views/portal/ai-dev/dev-machine.vue'),
+        meta: {
+          ignoreAccess: true,
+          title: '开发机',
+        },
+      },
+      {
+        name: 'PortalTokenMarket',
+        path: 'token-market',
+        component: () => import('#/views/portal/token-market/index.vue'),
+        meta: {
+          ignoreAccess: true,
+          title: 'Token市场',
+        },
+      },
+      {
+        name: 'PortalDocs',
+        path: 'docs',
+        component: () => import('#/views/portal/docs/index.vue'),
+        meta: {
+          ignoreAccess: true,
+          title: '文档',
+        },
+      },
+      {
+        name: 'PortalWorkspace',
+        path: 'workspace',
+        component: () => import('#/views/portal/workspace/index.vue'),
+        meta: {
+          ignoreAccess: true,
+          title: '工作台',
         },
       },
     ],

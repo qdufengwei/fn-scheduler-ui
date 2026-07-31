@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
@@ -13,6 +14,8 @@ import { describe, expect, it } from 'vitest';
  * - 开发机:   资源规格、GPU数量、CPU(核)、内存(GiB)、基础价格、已产生卡时、已产生费用
  */
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 const PROJECT_ROOT = resolve(__dirname, '../../../../../..');
 const ADMIN_BILLING_PATH = resolve(
   PROJECT_ROOT,

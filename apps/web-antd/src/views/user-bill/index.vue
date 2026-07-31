@@ -89,23 +89,7 @@ const columns = [
   { title: '操作', key: 'action', fixed: 'right' as const, width: 150 },
 ];
 
-const roleColumns = [
-  { title: '角色', dataIndex: 'role', key: 'role' },
-  { title: '实例数(个)', dataIndex: 'replicas', key: 'replicas', width: 100 },
-  {
-    title: '单实例GPU(卡)',
-    dataIndex: 'gpuCount',
-    key: 'gpuCount',
-    width: 130,
-  },
-  { title: '资源规格', dataIndex: 'resourceSpec', key: 'resourceSpec' },
-  {
-    title: '单价(元/卡时)',
-    dataIndex: 'unitPrice',
-    key: 'unitPrice',
-    width: 140,
-  },
-];
+// roleColumns 已移除，计费明细列由 getBillingDetailColumns 动态生成
 
 // 计费明细列：根据当前查看的记录任务类型动态生成
 const detailRoleColumns = computed(() => {

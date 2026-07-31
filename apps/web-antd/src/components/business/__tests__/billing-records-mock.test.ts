@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
@@ -8,6 +9,8 @@ import { describe, expect, it } from 'vitest';
  *
  * BillingRecord 应包含 runtime（运行时长）、userId（区分用户）字段
  */
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 const PROJECT_ROOT = resolve(__dirname, '../../../../../..');
 const MOCK_PATH = resolve(
   PROJECT_ROOT,

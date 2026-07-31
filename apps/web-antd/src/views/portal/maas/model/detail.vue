@@ -1,0 +1,1070 @@
+<script lang="ts" setup>
+import { computed, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+
+import { createIconifyIcon } from '@vben/icons';
+
+import { Button, Tabs, Tag, Table, Divider, Input } from 'ant-design-vue';
+
+import { MODEL_PRODUCTS } from '#/mock/portal/maas-model';
+
+const IconArrowLeft = createIconifyIcon('lucide:arrow-left');
+const IconDownload = createIconifyIcon('lucide:download');
+const IconCalendar = createIconifyIcon('lucide:calendar');
+const IconPlay = createIconifyIcon('lucide:play');
+const IconTrain = createIconifyIcon('lucide:graduation-cap');
+const IconFile = createIconifyIcon('lucide:file');
+const IconRocket = createIconifyIcon('lucide:rocket');
+const IconHeart = createIconifyIcon('lucide:heart');
+const IconUser = createIconifyIcon('lucide:user');
+const IconHardDrive = createIconifyIcon('lucide:hard-drive');
+const IconChevronRight = createIconifyIcon('lucide:chevron-right');
+const IconFileText = createIconifyIcon('lucide:file-text');
+const IconSend = createIconifyIcon('lucide:send');
+const IconThumbsUp = createIconifyIcon('lucide:thumbs-up');
+
+const route = useRoute();
+const router = useRouter();
+
+const modelId = computed(() => route.params.id as string);
+const model = computed(() =>
+  MODEL_PRODUCTS.find((m) => m.id === modelId.value),
+);
+
+const activeTab = ref('intro');
+const commentInput = ref('');
+const isLiked = ref(false);
+
+function goBack() {
+  router.push('/portal/maas/model');
+}
+
+function formatDownloads(count: number): string {
+  if (count >= 1000000) {
+    return `${(count / 1000000).toFixed(1)}m`;
+  }
+  if (count >= 10000) {
+    return `${(count / 10000).toFixed(1)}万`;
+  }
+  if (count >= 1000) {
+    return `${(count / 1000).toFixed(1)}k`;
+  }
+  return String(count);
+}
+
+function toggleLike() {
+  isLiked.value = !isLiked.value;
+}
+
+// 从 introContent 中提取目录导航
+interface TocItem {
+  id: string;
+  text: string;
+  level: number;
+}
+
+const tocItems = computed<TocItem[]>(() => {
+  if (!model.value?.introContent) return [];
+  const regex = /<h([2-3])[^>]*>(.*?)<\/h[2-3]>/g;
+  const items: TocItem[] = [];
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(model.value.introContent)) !== null) {
+    const level = Number.parseInt(match[1] ?? '2', 10);
+    const text = (match[2] ?? '').replace(/<[^>]+>/g, '').trim();
+    const id = text.toLowerCase().replace(/[^a-z0-9一-鿿]+/g, '-');
+    items.push({ id, text, level });
+  }
+  return items;
+});
+
+// 模型文件列表表格列
+const fileColumns = [
+  { title: '文件名', dataIndex: 'name', key: 'name' },
+  { title: '大小', dataIndex: 'size', key: 'size', width: 120 },
+  {
+    title: '提交信息',
+    dataIndex: 'commitMessage',
+    key: 'commitMessage',
+    width: 240,
+    ellipsis: true,
+  },
+  { title: '更新时间', dataIndex: 'updateDate', key: 'updateDate', width: 120 },
+  { title: '操作', key: 'action', width: 80 },
+];
+</script>
+
+<template>
+  <div class="model-detail-page">
+    <!-- 返回按钮 -->
+    <div class="detail-back" @click="goBack">
+      <IconArrowLeft class="back-icon" />
+      <span>返回模型列表</span>
+    </div>
+
+    <template v-if="model">
+      <!-- 头部信息 -->
+      <div class="detail-card">
+        <div class="detail-header">
+          <!-- 第一行：名称 + 路径 + 点赞 -->
+          <div class="header-title-row">
+            <div class="header-title-left">
+              <h1 class="detail-title">{{ model.name }}</h1>
+              <span
+                v-if="model.fullPath && model.fullPath !== model.name"
+                class="title-path"
+                >{{ model.fullPath }}</span
+              >
+            </div>
+            <Button
+              :type="isLiked ? 'primary' : 'default'"
+              size="small"
+              @click="toggleLike"
+            >
+              <IconHeart
+                class="btn-icon-sm"
+                :style="{ color: isLiked ? '#fff' : '#ff4d4f' }"
+              />
+              {{ model.likes ? formatDownloads(model.likes) : '喜欢' }}
+            </Button>
+          </div>
+          <!-- 第二行：标签 -->
+          <div class="header-tags">
+            <Tag color="blue">
+              <IconDownload class="tag-icon" />开源协议：{{ model.license }}
+            </Tag>
+            <Tag>{{ model.subCategory }}</Tag>
+            <Tag>{{ model.parameters }}</Tag>
+            <Tag>{{ model.framework }}</Tag>
+            <Tag v-if="model.architecture">{{ model.architecture }}</Tag>
+            <Tag v-for="lang in model.language" :key="lang">{{ lang }}</Tag>
+            <Tag v-for="tag in (model.tags || []).slice(0, 3)" :key="tag">{{
+              tag
+            }}</Tag>
+          </div>
+          <!-- 第三行：统计 + 操作按钮 -->
+          <div class="header-bottom-row">
+            <div class="header-stats">
+              <span class="header-stat">
+                <IconUser class="header-stat-icon" />
+                @{{ model.organization }} 提供
+              </span>
+              <span class="header-stat-divider">|</span>
+              <span class="header-stat">
+                <IconDownload class="header-stat-icon" />
+                {{ formatDownloads(model.downloads) }} 下载
+              </span>
+              <span class="header-stat-divider">|</span>
+              <span class="header-stat">
+                <IconHardDrive class="header-stat-icon" />
+                {{ model.modelSize || '--' }}
+              </span>
+              <span class="header-stat-divider">|</span>
+              <span class="header-stat">
+                <IconCalendar class="header-stat-icon" />
+                {{ model.updateDate }} 更新
+              </span>
+            </div>
+            <div class="header-actions">
+              <Button type="primary">
+                <IconDownload class="btn-icon" />
+                下载模型
+              </Button>
+              <Button v-if="model.supportsExperience">
+                <IconPlay class="btn-icon" />
+                在线体验
+              </Button>
+              <Button v-if="model.supportsTraining">
+                <IconTrain class="btn-icon" />
+                微调训练
+              </Button>
+              <Button v-if="model.supportsDeploy">
+                <IconRocket class="btn-icon" />
+                部署
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 子Tab -->
+      <div class="detail-card">
+        <Tabs v-model:activeKey="activeTab" class="detail-tabs">
+          <!-- 模型介绍 -->
+          <Tabs.TabPane key="intro" tab="模型介绍">
+            <div class="intro-layout">
+              <div class="intro-main">
+                <!-- 目录导航 -->
+                <div v-if="tocItems.length > 0" class="toc-nav">
+                  <div class="toc-title">目录</div>
+                  <div
+                    v-for="item in tocItems"
+                    :key="item.id"
+                    class="toc-item"
+                    :class="[`toc-level-${item.level}`]"
+                  >
+                    <IconChevronRight class="toc-icon" />
+                    <a :href="`#${item.id}`" class="toc-link">{{
+                      item.text
+                    }}</a>
+                  </div>
+                </div>
+                <!-- 模型元信息 -->
+                <div class="meta-info">
+                  <div class="meta-row">
+                    <span class="meta-label">license:</span>
+                    <Tag>{{ model.license }}</Tag>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-label">language:</span>
+                    <Tag v-for="lang in model.language" :key="lang">{{
+                      lang
+                    }}</Tag>
+                  </div>
+                  <div v-if="model.pipelineTag" class="meta-row">
+                    <span class="meta-label">pipeline_tag:</span>
+                    <Tag color="blue">{{ model.pipelineTag }}</Tag>
+                  </div>
+                  <div v-if="model.tags && model.tags.length" class="meta-row">
+                    <span class="meta-label">tags:</span>
+                    <Tag v-for="tag in model.tags" :key="tag">{{ tag }}</Tag>
+                  </div>
+                  <div v-if="model.libraryName" class="meta-row">
+                    <span class="meta-label">library_name:</span>
+                    <Tag>{{ model.libraryName }}</Tag>
+                  </div>
+                </div>
+
+                <Divider />
+
+                <!-- 模型介绍内容 -->
+                <div
+                  v-if="model.introContent"
+                  class="intro-content"
+                  v-html="model.introContent"
+                />
+                <div v-else class="intro-placeholder">
+                  <p>暂无模型介绍内容</p>
+                </div>
+              </div>
+              <aside class="intro-sidebar">
+                <!-- 作者卡片 -->
+                <div class="author-card">
+                  <div class="author-header">作者</div>
+                  <div class="author-info">
+                    <IconUser class="author-icon" />
+                    <span class="author-name">{{ model.organization }}</span>
+                  </div>
+                  <div class="author-stats">
+                    <span
+                      >{{
+                        model.modelFiles ? model.modelFiles.length : 0
+                      }}
+                      个文件</span
+                    >
+                    <span>{{ model.modelSize || '--' }}</span>
+                  </div>
+                </div>
+
+                <!-- 模型格式信息 -->
+                <div class="sidebar-section">
+                  <div class="sidebar-section-title">模型格式</div>
+                  <div class="format-info">
+                    <div class="format-row">
+                      <span class="format-label">格式</span>
+                      <span class="format-value">Safetensors</span>
+                    </div>
+                    <div class="format-row">
+                      <span class="format-label">参数量</span>
+                      <span class="format-value">{{ model.parameters }}</span>
+                    </div>
+                    <div v-if="model.tensorType" class="format-row">
+                      <span class="format-label">张量类型</span>
+                      <span class="format-value">{{ model.tensorType }}</span>
+                    </div>
+                    <div class="format-row">
+                      <span class="format-label">框架</span>
+                      <span class="format-value">{{ model.framework }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 相关论文 -->
+                <div
+                  v-if="model.relatedPapers && model.relatedPapers.length > 0"
+                  class="sidebar-section"
+                >
+                  <div class="sidebar-section-title">
+                    相关论文
+                    <span class="sidebar-count">{{
+                      model.relatedPapers.length
+                    }}</span>
+                  </div>
+                  <div
+                    v-for="paper in model.relatedPapers"
+                    :key="paper.arxivId"
+                    class="related-item"
+                  >
+                    <div class="related-item-name">
+                      <IconFileText class="related-icon" />
+                      {{ paper.title }}
+                    </div>
+                    <div class="related-item-meta">
+                      <span>arxiv:{{ paper.arxivId }}</span>
+                      <span>{{ paper.date }}</span>
+                      <span>{{ paper.downloads }} 下载</span>
+                    </div>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          </Tabs.TabPane>
+
+          <!-- 模型文件 -->
+          <Tabs.TabPane key="files" tab="模型文件">
+            <div class="files-section">
+              <div class="files-header">
+                <h3>模型文件</h3>
+                <span class="files-count"
+                  >{{
+                    model.modelFiles ? model.modelFiles.length : 0
+                  }}
+                  个文件</span
+                >
+              </div>
+              <Table
+                v-if="model.modelFiles && model.modelFiles.length > 0"
+                :columns="fileColumns"
+                :data-source="model.modelFiles"
+                :pagination="false"
+                size="middle"
+                row-key="name"
+              >
+                <template #bodyCell="{ column, record }">
+                  <template v-if="column.key === 'name'">
+                    <span class="file-name">
+                      <IconFile class="file-icon" />
+                      {{ record.name }}
+                    </span>
+                  </template>
+                  <template v-if="column.key === 'commitMessage'">
+                    <span class="commit-msg">{{
+                      record.commitMessage || '--'
+                    }}</span>
+                  </template>
+                  <template v-if="column.key === 'action'">
+                    <Button type="link" size="small">
+                      <IconDownload class="btn-icon-sm" />
+                      下载
+                    </Button>
+                  </template>
+                </template>
+              </Table>
+              <div v-else class="files-empty">
+                <p>暂无文件信息</p>
+              </div>
+            </div>
+          </Tabs.TabPane>
+
+          <!-- 交流反馈 -->
+          <Tabs.TabPane key="feedback" tab="交流反馈">
+            <div class="feedback-section">
+              <!-- 发表评论 -->
+              <div class="comment-input-area">
+                <Input
+                  v-model:value="commentInput"
+                  placeholder="发表您的看法..."
+                  class="comment-input"
+                />
+                <Button type="primary" :disabled="!commentInput.trim()">
+                  <IconSend class="btn-icon" />
+                  发表
+                </Button>
+              </div>
+
+              <Divider />
+
+              <!-- 评论列表 -->
+              <div
+                v-if="model.comments && model.comments.length > 0"
+                class="comment-list"
+              >
+                <div
+                  v-for="comment in model.comments"
+                  :key="comment.id"
+                  class="comment-item"
+                >
+                  <div class="comment-header">
+                    <div class="comment-user">
+                      <IconUser class="comment-user-icon" />
+                      <span class="comment-username">{{ comment.user }}</span>
+                    </div>
+                    <span class="comment-date">{{ comment.date }}</span>
+                  </div>
+                  <p class="comment-content">{{ comment.content }}</p>
+                  <div class="comment-actions">
+                    <span class="comment-like">
+                      <IconThumbsUp class="like-icon" />
+                      {{ comment.likes }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div v-else class="feedback-empty">
+                <p>暂无评论，快来发表第一条评论吧</p>
+              </div>
+            </div>
+          </Tabs.TabPane>
+        </Tabs>
+      </div>
+    </template>
+
+    <!-- 未找到 -->
+    <div v-else class="detail-not-found">
+      <p>未找到该模型</p>
+      <Button type="primary" @click="goBack">返回模型列表</Button>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.model-detail-page {
+  padding: 20px 24px;
+  background: #f5f7fa;
+}
+
+.detail-back {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 16px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  color: #1677ff;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+
+.detail-back:hover {
+  background: #f0f5ff;
+}
+
+.back-icon {
+  font-size: 16px;
+}
+
+/* 头部 */
+.detail-header {
+  margin-bottom: 0;
+}
+
+.header-title-row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.header-title-left {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.detail-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+
+.title-path {
+  font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 14px;
+  color: #8c8c8c;
+}
+
+.btn-icon-sm {
+  margin-right: 3px;
+  font-size: 13px;
+  vertical-align: -1px;
+}
+
+.header-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tag-icon {
+  margin-right: 2px;
+  font-size: 12px;
+  vertical-align: -1px;
+}
+
+.header-bottom-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 16px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.header-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.header-stat {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 14px;
+  color: #555;
+}
+
+.header-stat-icon {
+  font-size: 14px;
+  color: #8c8c8c;
+}
+
+.header-stat-divider {
+  color: #d9d9d9;
+}
+
+.header-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-icon {
+  margin-right: 4px;
+  font-size: 15px;
+}
+
+/* Tab */
+.detail-tabs {
+  margin-top: 4px;
+}
+
+/* ===== 介绍Tab ===== */
+.intro-layout {
+  display: flex;
+  gap: 24px;
+}
+
+.intro-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.intro-sidebar {
+  flex-shrink: 0;
+  width: 240px;
+}
+
+/* 目录导航 */
+.toc-nav {
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  background: #fafafa;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+}
+
+.toc-title {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a1a2e;
+}
+
+.toc-item {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.toc-item.toc-level-3 {
+  padding-left: 16px;
+}
+
+.toc-icon {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: #d9d9d9;
+}
+
+.toc-link {
+  font-size: 13px;
+  color: #555;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.toc-link:hover {
+  color: #1677ff;
+}
+
+/* 元信息 */
+.meta-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: #fafafa;
+  border-radius: 8px;
+}
+
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.meta-label {
+  flex-shrink: 0;
+  min-width: 100px;
+  font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 13px;
+  color: #8c8c8c;
+}
+
+/* 作者卡片 */
+.author-card {
+  padding: 16px;
+  margin-bottom: 16px;
+  background: #fafafa;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+}
+
+.author-header {
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a1a2e;
+}
+
+.author-info {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.author-icon {
+  font-size: 24px;
+  color: #1677ff;
+}
+
+.author-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+}
+
+.author-stats {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: #8c8c8c;
+}
+
+/* 侧边栏分区 */
+.sidebar-section {
+  padding: 16px;
+  margin-bottom: 16px;
+  background: #fafafa;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+}
+
+.sidebar-section-title {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a1a2e;
+}
+
+.sidebar-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  font-size: 12px;
+  color: #8c8c8c;
+  background: #f0f0f0;
+  border-radius: 10px;
+}
+
+/* 模型格式信息 */
+.format-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.format-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.format-label {
+  color: #8c8c8c;
+}
+
+.format-value {
+  font-weight: 500;
+  color: #333;
+}
+
+.related-item {
+  padding: 8px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.related-item:last-child {
+  border-bottom: none;
+}
+
+.related-item-name {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: #1677ff;
+  cursor: pointer;
+}
+
+.related-item-name:hover {
+  color: #4096ff;
+}
+
+.related-icon {
+  flex-shrink: 0;
+  font-size: 13px;
+}
+
+.related-item-meta {
+  display: flex;
+  gap: 8px;
+  padding-left: 19px;
+  font-size: 12px;
+  color: #8c8c8c;
+}
+
+/* 介绍内容 */
+.intro-content {
+  font-size: 14px;
+  line-height: 1.8;
+  color: #333;
+}
+
+.intro-content :deep(h1) {
+  padding-bottom: 8px;
+  margin: 24px 0 12px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #1a1a2e;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.intro-content :deep(h2) {
+  margin: 20px 0 10px;
+  font-size: 18px;
+  font-weight: 600;
+  color: #1a1a2e;
+}
+
+.intro-content :deep(h3) {
+  margin: 16px 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a1a2e;
+}
+
+.intro-content :deep(h4) {
+  margin: 14px 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1a1a2e;
+}
+
+.intro-content :deep(p) {
+  margin: 8px 0;
+}
+
+.intro-content :deep(ul),
+.intro-content :deep(ol) {
+  padding-left: 24px;
+  margin: 8px 0;
+}
+
+.intro-content :deep(li) {
+  margin: 4px 0;
+}
+
+.intro-content :deep(strong) {
+  font-weight: 600;
+  color: #1a1a2e;
+}
+
+.intro-content :deep(pre) {
+  padding: 16px;
+  margin: 12px 0;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #cdd6f4;
+  background: #1e1e2e;
+  border-radius: 8px;
+}
+
+.intro-content :deep(code) {
+  font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 13px;
+}
+
+.intro-content :deep(:not(pre) > code) {
+  padding: 2px 6px;
+  color: #d46b08;
+  background: #f5f5f5;
+  border-radius: 4px;
+}
+
+.intro-content :deep(table) {
+  width: 100%;
+  margin: 12px 0;
+  font-size: 13px;
+  border-collapse: collapse;
+}
+
+.intro-content :deep(th),
+.intro-content :deep(td) {
+  padding: 8px 12px;
+  text-align: left;
+  border: 1px solid #f0f0f0;
+}
+
+.intro-content :deep(th) {
+  font-weight: 600;
+  color: #1a1a2e;
+  background: #fafafa;
+}
+
+.intro-content :deep(a) {
+  color: #1677ff;
+  text-decoration: none;
+}
+
+.intro-content :deep(a:hover) {
+  text-decoration: underline;
+}
+
+.intro-content :deep(blockquote) {
+  padding: 8px 16px;
+  margin: 12px 0;
+  color: #555;
+  background: #f0f5ff;
+  border-left: 4px solid #1677ff;
+}
+
+.intro-placeholder {
+  padding: 48px 0;
+  font-size: 14px;
+  color: #8c8c8c;
+  text-align: center;
+}
+
+/* 文件列表 */
+.files-section {
+  padding: 8px 0;
+}
+
+.files-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.files-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a1a2e;
+}
+
+.files-count {
+  font-size: 13px;
+  color: #8c8c8c;
+}
+
+.file-name {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 13px;
+}
+
+.file-icon {
+  font-size: 14px;
+  color: #8c8c8c;
+}
+
+.commit-msg {
+  font-size: 13px;
+  color: #8c8c8c;
+}
+
+.files-empty {
+  padding: 48px 0;
+  font-size: 14px;
+  color: #8c8c8c;
+  text-align: center;
+}
+
+/* 交流反馈 */
+.feedback-section {
+  padding: 8px 0;
+}
+
+.comment-input-area {
+  display: flex;
+  gap: 12px;
+}
+
+.comment-input {
+  flex: 1;
+}
+
+.comment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.comment-item {
+  padding: 16px;
+  background: #fafafa;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+}
+
+.comment-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.comment-user {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.comment-user-icon {
+  font-size: 20px;
+  color: #1677ff;
+}
+
+.comment-username {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1a1a2e;
+}
+
+.comment-date {
+  font-size: 12px;
+  color: #8c8c8c;
+}
+
+.comment-content {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #333;
+}
+
+.comment-actions {
+  display: flex;
+  gap: 16px;
+}
+
+.comment-like {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 13px;
+  color: #8c8c8c;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.comment-like:hover {
+  color: #1677ff;
+}
+
+.like-icon {
+  font-size: 14px;
+}
+
+.feedback-empty {
+  padding: 48px 0;
+  font-size: 14px;
+  color: #8c8c8c;
+  text-align: center;
+}
+
+/* 未找到 */
+.detail-not-found {
+  padding: 80px 0;
+  color: #8c8c8c;
+  text-align: center;
+}
+
+.detail-not-found p {
+  margin: 0 0 16px;
+  font-size: 16px;
+}
+
+.detail-card {
+  padding: 24px;
+  margin-bottom: 16px;
+  background: #fff;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+}
+
+@media (max-width: 768px) {
+  .intro-layout {
+    flex-direction: column;
+  }
+
+  .intro-sidebar {
+    width: 100%;
+  }
+}
+</style>
