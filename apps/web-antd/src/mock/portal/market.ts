@@ -16,11 +16,14 @@ import {
   productStock,
   specOf,
   clusterOf,
-  type ProductInfo,
 } from '#/mock/product';
+import type { ProductInfo } from '#/mock/product';
 
 /** 计费模式 */
 export type BillingMode = '按量' | '包月' | '包年';
+
+/** 卡片展示状态：可购 / 售罄（库存或配额耗尽）/ 集群离线（FR-027） */
+export type CardDisplayState = '可购' | '售罄' | '集群离线';
 
 /** 容器产品卡片（规格+集群） */
 export interface ContainerProductCard {
@@ -51,6 +54,8 @@ export interface ContainerProductCard {
   yearlyPrice: number;
   /** 可用套数（产品在集群内匹配节点算） */
   availableCount: number;
+  /** 展示状态：可购/售罄/集群离线（FR-027，购买后售罄不隐藏、置灰标记） */
+  displayState: CardDisplayState;
   // —— 节点字段（展示用）——
   interconnect: string;
 }
@@ -74,6 +79,8 @@ export interface BareMetalProductCard {
   monthlyPrice: number;
   yearlyPrice: number;
   available: boolean;
+  /** 展示状态：可购/售罄/集群离线（FR-027，售罄不隐藏、置灰标记） */
+  displayState: CardDisplayState;
   // —— 节点字段（展示用）——
   cpuModel: string;
   cpuDetail: string;
@@ -110,7 +117,13 @@ export function buildContainerProducts(
     if (spec.mode === '整机') continue; // 容器卡片只取独享/共享
 
     const stock = productStock(p, nodes);
-    if (stock.available <= 0) continue;
+    // T067/FR-027：售罄不隐藏，置灰标记展示；集群离线单独标记
+    const clusterOffline = cluster.status === '离线';
+    const displayState: CardDisplayState = clusterOffline
+      ? '集群离线'
+      : stock.available <= 0
+        ? '售罄'
+        : '可购';
 
     // 取该集群内一台匹配节点作展示来源（驱动版本/互连）
     const matchedNode = nodes.find(
@@ -141,6 +154,7 @@ export function buildContainerProducts(
       monthlyPrice: p.price.monthly ?? 0,
       yearlyPrice: p.price.yearly ?? 0,
       availableCount: stock.available,
+      displayState,
       interconnect: 'NVLink',
     });
   }
@@ -172,6 +186,12 @@ export function buildBareMetalProducts(
       const isOccupied =
         node.allocationType === '整机分配' ||
         node.allocationType === '整机购买';
+      const clusterOffline = cluster.status === '离线';
+      const displayState: CardDisplayState = clusterOffline
+        ? '集群离线'
+        : isOccupied
+          ? '售罄'
+          : '可购';
       cards.push({
         id: `${p.productCode}@node${node.id}`,
         productCode: p.productCode,
@@ -188,6 +208,7 @@ export function buildBareMetalProducts(
         monthlyPrice: p.price.monthly ?? 0,
         yearlyPrice: p.price.yearly ?? 0,
         available: !isOccupied,
+        displayState,
         cpuModel: '英特尔至强',
         cpuDetail: `英特尔至强 ${node.cpu}Core × 1`,
         memoryDetail: `${node.memory}GB DDR4 RDIMM`,

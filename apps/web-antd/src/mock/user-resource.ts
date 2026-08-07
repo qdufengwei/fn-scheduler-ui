@@ -2,13 +2,13 @@
  * 用户资源 = 购买后落地「智算服务 > 资源总览」的空闲算力（见 spec FR-039~041）。
  *
  * 购买 → 生成订单 → 资源进入资源总览（空闲）→ 创建实例 → 实例运行 → 任务。
- * 资源与实例是两层：资源是已购算力（空闲/使用中），实例是资源启动后的运行态。
+ * 资源与实例是两层：资源是已购算力（空闲/已占用），实例是资源启动后的运行态。
  */
 
 import type { BillingMode } from '#/mock/product';
 
-/** 资源使用状态：空闲（未创建实例）/ 使用中（已创建实例） */
-export type ResourceUseStatus = '空闲' | '使用中';
+/** 资源使用状态：空闲（未创建实例）/ 已占用（已创建实例） */
+export type ResourceUseStatus = '空闲' | '已占用';
 
 export interface UserResourceInfo {
   /** 资源 ID/名称 */
@@ -90,7 +90,7 @@ export const MOCK_USER_RESOURCES: UserResourceInfo[] = [
     memory: 992,
     billingMode: '按量',
     runtime: '2h 15m 00s',
-    useStatus: '使用中',
+    useStatus: '已占用',
     purchaseTime: '2026-07-03',
     expireTime: '-',
     username: 'test01',
@@ -107,7 +107,7 @@ export const MOCK_USER_RESOURCES: UserResourceInfo[] = [
     memory: 1984,
     billingMode: '包月',
     runtime: '12天 4h',
-    useStatus: '使用中',
+    useStatus: '已占用',
     purchaseTime: '2026-07-20',
     expireTime: '2026-08-20 00:00:00',
     username: 'test01',
@@ -125,4 +125,31 @@ export function pushUserResource(r: UserResourceInfo): void {
 /** 生成资源 id（购买时间戳简写） */
 export function genResourceId(): string {
   return `res-${Date.now().toString(36)}`;
+}
+
+/**
+ * 将资源状态标记为「已占用」（创建实例时调用）。
+ * 静态原型：直接修改模块级数组中的资源状态。
+ */
+export function markResourceInUse(id: string): boolean {
+  const idx = MOCK_USER_RESOURCES.findIndex((r) => r.id === id);
+  const current = MOCK_USER_RESOURCES[idx];
+  if (idx >= 0 && current) {
+    MOCK_USER_RESOURCES[idx] = { ...current, useStatus: '已占用' };
+    return true;
+  }
+  return false;
+}
+
+/**
+ * 删除资源（从列表移除，回到市场可售）。
+ * 静态原型：直接从模块级数组中移除。
+ */
+export function deleteResource(id: string): boolean {
+  const idx = MOCK_USER_RESOURCES.findIndex((r) => r.id === id);
+  if (idx >= 0) {
+    MOCK_USER_RESOURCES.splice(idx, 1);
+    return true;
+  }
+  return false;
 }

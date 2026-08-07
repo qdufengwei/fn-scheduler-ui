@@ -728,3 +728,25 @@ export const MOCK_NODES: NodeInfo[] = [
     resourceType: '裸金属',
   },
 ];
+
+/**
+ * 查询某集群内、指定 GPU 型号 + 资源类型的节点列表。
+ * 用于「配置平台自有资源」Drawer 中获取候选节点。
+ *
+ * @param clusterId 集群 ID
+ * @param gpuModel GPU 型号（如 'NVIDIA A100'）
+ * @param resourceType 资源类型（容器/裸金属）
+ * @returns 匹配的节点列表
+ */
+export function nodesByClusterAndModel(
+  clusterId: number,
+  gpuModel: string,
+  resourceType: '容器' | '裸金属',
+): NodeInfo[] {
+  return MOCK_NODES.filter(
+    (n) =>
+      n.clusterId === clusterId &&
+      n.gpuModel === gpuModel &&
+      n.resourceType === resourceType,
+  );
+}

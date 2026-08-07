@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
 
 import {
   Button,
@@ -9,23 +10,27 @@ import {
   Space,
   Table,
   Tag,
+  Tooltip,
 } from 'ant-design-vue';
 
 import ListPageLayout from '#/components/business/list-page-layout.vue';
-import { clusterById } from '#/mock/cluster';
-import { driverVersionOfKey } from '#/mock/gpu-models';
-import {
-  MOCK_USER_RESOURCES,
-  type UserResourceInfo,
-} from '#/mock/user-resource';
+import { deleteResource as deleteResourceFromMock, MOCK_USER_RESOURCES } from '#/mock/user-resource';
+import type { UserResourceInfo } from '#/mock/user-resource';
+import { specById } from '#/mock/spec';
+import type { SpecInfo } from '#/mock/spec';
 import { showNotify } from '#/utils/notify';
+
+import CreateInstanceDrawer from './CreateInstanceDrawer.vue';
+import ResourceDetailDrawer from './ResourceDetailDrawer.vue';
+
+const router = useRouter();
 
 const rows = ref<UserResourceInfo[]>([...MOCK_USER_RESOURCES]);
 
 // === 筛选 ===
 const filters = ref({
   name: '',
-  billingMode: undefined as string | undefined,
+  useStatus: undefined as string | undefined,
 });
 
 const filteredRows = computed(() =>
@@ -34,52 +39,95 @@ const filteredRows = computed(() =>
       !filters.value.name ||
       r.id.toLowerCase().includes(filters.value.name.toLowerCase()) ||
       r.gpuModel.toLowerCase().includes(filters.value.name.toLowerCase());
-    const byBill =
-      !filters.value.billingMode || r.billingMode === filters.value.billingMode;
-    return byName && byBill;
+    const byStatus =
+      !filters.value.useStatus || r.useStatus === filters.value.useStatus;
+    return byName && byStatus;
   }),
 );
 
 const resetFilters = () => {
-  filters.value = { name: '', billingMode: undefined };
+  filters.value = { name: '', useStatus: undefined };
 };
 
-// 规格摘要（取自规格字段，冗余存于 resource）
-const specSummary = (r: UserResourceInfo) =>
-  [
-    `显存: ${r.gpuModel.includes('H200') ? '141GB' : '80GB'}`,
-    `GPU卡数: ${r.gpuCount}`,
-    `CPU: ${r.cpu ?? 15}核`,
-    `内存: ${r.memory ?? 248}GB`,
-    `驱动: ${driverVersionOfKey(r.gpuModel.replace(/^NVIDIA /, '').replace(/-.*$/, '')) || '550.144.03+'}`,
-  ].join('  ');
+// 通过 specId 查询规格
+const specOfResource = (r: UserResourceInfo): SpecInfo | undefined =>
+  specById(r.specId);
 
-const clusterName = (r: UserResourceInfo) =>
-  clusterById(r.clusterId)?.name ?? '-';
+// 从字符串解析数字部分（如 "40GB" → 40）
+const parseNum = (s: string): number => {
+  const m = s.match(/\d+/);
+  return m ? Number(m[0]) : 0;
+};
+
+// 格式化"总量 (单卡规格 x 卡数)"
+const fmtSpec = (single: string, count: number): string => {
+  const total = parseNum(single) * count;
+  const unit = single.replace(/\d+/, '') || '';
+  return `${total}${unit} (${single} x ${count})`;
+};
+
+// 规格摘要：6 项，每项"总量 (单卡规格 x 卡数)"格式
+const specSummary = (
+  r: UserResourceInfo,
+): Array<{ label: string; value: string }> => {
+  const spec = specOfResource(r);
+  const count = r.gpuCount;
+  const gpuMemory = spec?.gpuMemory ?? '80GB';
+  const systemDisk = spec?.systemDisk ?? '40GB';
+  const dataDisk = spec?.dataDisk ?? '50GB';
+  return [
+    { label: 'GPU', value: `${count}卡` },
+    { label: '显存', value: fmtSpec(gpuMemory, count) },
+    { label: 'CPU', value: fmtSpec(`${r.cpu ?? 15}核`, count) },
+    { label: '内存', value: fmtSpec(`${r.memory ?? 248}GB`, count) },
+    { label: '系统盘', value: fmtSpec(systemDisk, count) },
+    { label: '数据盘', value: fmtSpec(dataDisk, count) },
+  ];
+};
 
 const columns = [
-  { title: '资源ID/名称', dataIndex: 'id', key: 'id', width: 180 },
-  { title: '规格', key: 'spec', width: 360 },
+  { title: '资源名称', dataIndex: 'id', key: 'id', width: 180 },
+  { title: '规格', key: 'spec', width: 420 },
   { title: '使用状态', key: 'useStatus', width: 100 },
   { title: '使用情况', key: 'usage', width: 200 },
-  { title: '购买时间', dataIndex: 'purchaseTime', key: 'purchaseTime', width: 130 },
-  { title: '操作', key: 'action', width: 200, fixed: 'right' as const },
+  { title: '下单时间', dataIndex: 'purchaseTime', key: 'purchaseTime', width: 160 },
+  { title: '操作', key: 'action', width: 220, fixed: 'right' as const },
 ];
 
-// 创建实例（原型简化：改状态+提示）
-const createInstance = (r: UserResourceInfo) => {
-  const idx = rows.value.findIndex((x) => x.id === r.id);
-  if (idx >= 0) rows.value[idx] = { ...r, useStatus: '使用中' };
-  showNotify(`已为资源 ${r.id} 创建实例（进入容器实例/虚拟机裸金属列表）`);
+// === 创建实例抽屉 ===
+const createDrawerOpen = ref(false);
+const selectedResource = ref<UserResourceInfo | null>(null);
+
+const openCreateDrawer = (r: UserResourceInfo) => {
+  if (r.useStatus === '已占用') return;
+  selectedResource.value = r;
+  createDrawerOpen.value = true;
 };
 
+const handleInstanceCreated = () => {
+  // 刷新列表
+  rows.value = [...MOCK_USER_RESOURCES];
+};
+
+// === 详情抽屉 ===
+const detailDrawerOpen = ref(false);
+const selectedDetailResource = ref<UserResourceInfo | null>(null);
+
+const openDetailDrawer = (r: UserResourceInfo) => {
+  selectedDetailResource.value = r;
+  detailDrawerOpen.value = true;
+};
+
+// === 删除资源 ===
 const deleteResource = (r: UserResourceInfo) => {
-  rows.value = rows.value.filter((x) => x.id !== r.id);
+  deleteResourceFromMock(r.id);
+  rows.value = [...MOCK_USER_RESOURCES];
   showNotify(`资源 ${r.id} 已删除，回到市场可售`);
 };
 
-const openDetail = (r: UserResourceInfo) => {
-  showNotify(`资源 ${r.id} 详情：${specSummary(r)}，集群 ${clusterName(r)}`);
+// === 租用新资源 ===
+const rentNewResource = () => {
+  router.push('/portal/market');
 };
 </script>
 
@@ -90,18 +138,17 @@ const openDetail = (r: UserResourceInfo) => {
         <Input
           v-model:value="filters.name"
           allow-clear
-          placeholder="资源ID/名称"
+          placeholder="请输入资源名称"
           style="width: 220px"
         />
         <Select
-          v-model:value="filters.billingMode"
+          v-model:value="filters.useStatus"
           allow-clear
-          placeholder="付费方式"
+          placeholder="资源状态"
           style="width: 140px"
           :options="[
-            { label: '按量', value: '按量' },
-            { label: '包月', value: '包月' },
-            { label: '包年', value: '包年' },
+            { label: '空闲', value: '空闲' },
+            { label: '已占用', value: '已占用' },
           ]"
         />
       </div>
@@ -110,18 +157,28 @@ const openDetail = (r: UserResourceInfo) => {
       <Button type="primary">查询</Button>
       <Button @click="resetFilters">重置</Button>
     </template>
+    <template #toolbar>
+      <Button type="primary" @click="rentNewResource">租用新资源</Button>
+    </template>
 
     <Table
       row-key="id"
       :columns="columns"
       :data-source="filteredRows"
       :pagination="{ pageSize: 10, showSizeChanger: true }"
-      :scroll="{ x: 1200 }"
+      :scroll="{ x: 1300 }"
     >
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'spec'">
-          <div class="text-xs leading-relaxed text-neutral-600">
-            {{ specSummary(record as UserResourceInfo) }}
+          <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+            <div
+              v-for="item in specSummary(record as UserResourceInfo)"
+              :key="item.label"
+              class="flex items-center justify-between border-b border-dashed border-gray-100 pb-0.5"
+            >
+              <span class="text-neutral-400">{{ item.label }}</span>
+              <span class="font-medium text-neutral-700">{{ item.value }}</span>
+            </div>
           </div>
         </template>
         <template v-else-if="column.key === 'useStatus'">
@@ -136,17 +193,21 @@ const openDetail = (r: UserResourceInfo) => {
         <template v-else-if="column.key === 'action'">
           <Space>
             <Button
-              v-if="(record as UserResourceInfo).useStatus === '空闲'"
               type="link"
               size="small"
-              @click="createInstance(record as UserResourceInfo)"
+              :disabled="(record as UserResourceInfo).useStatus === '已占用'"
+              @click="openCreateDrawer(record as UserResourceInfo)"
             >
               创建实例
             </Button>
-            <Button type="link" size="small" @click="openDetail(record as UserResourceInfo)">
+            <Button type="link" size="small" @click="openDetailDrawer(record as UserResourceInfo)">
               详情
             </Button>
+            <Tooltip v-if="(record as UserResourceInfo).useStatus === '已占用'" title="已占用的资源无法删除，请先停止实例">
+              <Button type="link" size="small" danger disabled>删除</Button>
+            </Tooltip>
             <Popconfirm
+              v-else
               title="确认删除该资源？删除后回到市场可售"
               @confirm="deleteResource(record as UserResourceInfo)"
             >
@@ -156,5 +217,18 @@ const openDetail = (r: UserResourceInfo) => {
         </template>
       </template>
     </Table>
+
+    <!-- 创建实例抽屉 -->
+    <CreateInstanceDrawer
+      v-model:open="createDrawerOpen"
+      :resource="selectedResource"
+      @created="handleInstanceCreated"
+    />
+
+    <!-- 详情抽屉 -->
+    <ResourceDetailDrawer
+      v-model:open="detailDrawerOpen"
+      :resource="selectedDetailResource"
+    />
   </ListPageLayout>
 </template>

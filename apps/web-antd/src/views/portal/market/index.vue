@@ -21,16 +21,19 @@ import { MOCK_NODES } from '#/mock/node';
 import { MOCK_SPECS } from '#/mock/spec';
 import { MOCK_ORDERS } from '#/mock/order';
 import type { OrderInfo, PurchaseAllocationType } from '#/mock/order';
+import { clusterByName } from '#/mock/cluster';
+import {
+  pushUserResource,
+  genResourceId,
+} from '#/mock/user-resource';
+import type { UserResourceInfo } from '#/mock/user-resource';
 import {
   buildContainerProducts,
   buildBareMetalProducts,
   buildContainerFilterOptions,
   buildBareMetalFilterOptions,
-  type ContainerProductCard,
-  type BareMetalProductCard,
 } from '#/mock/portal/market';
-
-const IconGpu = createIconifyIcon('lucide:cpu');
+import type { ContainerProductCard, BareMetalProductCard } from '#/mock/portal/market';
 const IconMemory = createIconifyIcon('lucide:memory-stick');
 const IconDisk = createIconifyIcon('lucide:hard-drive');
 const IconDriver = createIconifyIcon('lucide:settings-2');
@@ -377,6 +380,25 @@ function confirmPurchase() {
       nodeIds,
     };
     orders.value = [...orders.value, order];
+    // T063: 购买后联动生成 user-resource，进入资源总览（智算服务）
+    const resource: UserResourceInfo = {
+      id: genResourceId(),
+      productCode: cp.productCode,
+      specId: spec.id,
+      gpuModel: spec.gpuModel,
+      clusterId: clusterByName(cp.cluster)?.id ?? 0,
+      nodeIds,
+      gpuCount: spec.gpuCount * sets,
+      cpu: spec.cpu,
+      memory: spec.memory,
+      billingMode,
+      runtime: '0秒',
+      useStatus: '空闲',
+      purchaseTime: order.purchaseTime,
+      expireTime: order.expireTime,
+      username: 'test01',
+    };
+    pushUserResource(resource);
     message.success(`购买成功：${spec.name} × ${sets} 套`);
   } else {
     const bp = p as BareMetalProductCard;
@@ -410,6 +432,26 @@ function confirmPurchase() {
       nodeIds: [bp.nodeId],
     };
     orders.value = [...orders.value, order];
+    // T063: 购买后联动生成 user-resource，进入资源总览（智算服务）
+    const node = nodes.value.find((n) => n.id === bp.nodeId);
+    const resource: UserResourceInfo = {
+      id: genResourceId(),
+      productCode: bp.productCode,
+      specId: spec.id,
+      gpuModel: spec.gpuModel,
+      clusterId: node?.clusterId ?? 0,
+      nodeIds: [bp.nodeId],
+      gpuCount: spec.gpuCount,
+      cpu: spec.cpu,
+      memory: spec.memory,
+      billingMode,
+      runtime: '0秒',
+      useStatus: '空闲',
+      purchaseTime: order.purchaseTime,
+      expireTime: order.expireTime,
+      username: 'test01',
+    };
+    pushUserResource(resource);
     message.success(`租用成功：${bp.productName}`);
   }
 
@@ -619,7 +661,13 @@ function isBareMetalAllChecked(
           v-for="product in pagedContainerProducts"
           :key="product.id"
           class="product-card"
-          @click="openContainerDetail(product)"
+          :class="{
+            'product-card--sold-out': product.displayState === '售罄',
+            'product-card--offline': product.displayState === '集群离线',
+          }"
+          @click="
+            product.displayState === '可购' && openContainerDetail(product)
+          "
         >
           <h3 class="card-title">
             <IconGpu class="card-title-icon" /> {{ product.productName }}
@@ -629,6 +677,12 @@ function isBareMetalAllChecked(
               ><IconMapPin class="tag-icon" />{{ product.cluster }}</Tag
             >
             <Tag><IconLink class="tag-icon" />{{ product.interconnect }}</Tag>
+            <Tag v-if="product.displayState === '售罄'" color="warning"
+              >已售罄</Tag
+            >
+            <Tag v-if="product.displayState === '集群离线'" color="error"
+              >集群离线</Tag
+            >
           </div>
           <div class="card-price">
             <span class="price-symbol">¥</span>
@@ -680,9 +734,18 @@ function isBareMetalAllChecked(
             type="primary"
             block
             class="rent-btn"
-            @click.stop="openContainerDetail(product)"
+            :disabled="product.displayState !== '可购'"
+            @click.stop="
+              product.displayState === '可购' && openContainerDetail(product)
+            "
           >
-            <IconBuy class="btn-icon" />{{ product.availableCount }}套可租
+            <IconBuy class="btn-icon" />{{
+              product.displayState === '可购'
+                ? `${product.availableCount}套可租`
+                : product.displayState === '售罄'
+                  ? '已售罄'
+                  : '集群离线'
+            }}
           </Button>
         </div>
       </div>
@@ -913,6 +976,9 @@ function isBareMetalAllChecked(
                 ><IconRent class="tag-icon" />可租至：{{
                   product.rentableUntil
                 }}</Tag
+              >
+              <Tag v-if="product.displayState === '集群离线'" color="error"
+                >集群离线</Tag
               >
             </div>
           </div>
@@ -1378,6 +1444,17 @@ function isBareMetalAllChecked(
 }
 
 .bm-card--sold-out:hover {
+  cursor: default;
+}
+
+/* T067/FR-027：售罄/集群离线卡片置灰 */
+.product-card--sold-out,
+.product-card--offline {
+  opacity: 0.6;
+}
+
+.product-card--sold-out:hover,
+.product-card--offline:hover {
   cursor: default;
 }
 

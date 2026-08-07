@@ -22,7 +22,8 @@ import {
 import { showNotify, showWarning } from '#/utils/notify';
 import { GPU_MODEL_OPTIONS, memoryOfGpuModel } from '#/mock/gpu-models';
 import { clusterByName } from '#/mock/cluster';
-import { MOCK_NODES, type NodeInfo } from '#/mock/node';
+import { MOCK_NODES } from '#/mock/node';
+import type { NodeInfo } from '#/mock/node';
 
 type NodeRow = NodeInfo;
 
@@ -281,7 +282,7 @@ const columns = [
   { title: 'IP地址', dataIndex: 'ipAddress', key: 'ipAddress', width: 120 },
   { title: '是否上架', key: 'isOnline', width: 90 },
   { title: '上架时间', dataIndex: 'onlineTime', key: 'onlineTime', width: 160 },
-  { title: '操作', key: 'action', width: 180, fixed: 'right' as const },
+  { title: '操作', key: 'action', width: 120, fixed: 'right' as const },
 ];
 
 function fetchData() {

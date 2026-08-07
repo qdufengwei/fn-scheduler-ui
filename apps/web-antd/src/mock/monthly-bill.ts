@@ -73,7 +73,7 @@ function buildBillsFromRecords(): MonthlyBill[] {
     });
     seq++;
   }
-  return bills.sort((a, b) => b.periodLabel.localeCompare(a.periodLabel));
+  return bills.toSorted((a, b) => b.periodLabel.localeCompare(a.periodLabel));
 }
 
 export const MOCK_MONTHLY_BILLS: MonthlyBill[] = buildBillsFromRecords();

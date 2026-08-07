@@ -56,6 +56,16 @@ interface ApiKey {
   boundTasks: BoundTask[];
 }
 
+// 租户账号 → 别名（与 admin-organization/tenant.vue 保持一致）
+const TENANT_ALIAS: Record<string, string> = {
+  'test01': '研发部门',
+  'platform-operator': '平台运营',
+  'ai-research': 'AI研究院',
+};
+
+const aliasOfTenant = (tenant: string): string =>
+  TENANT_ALIAS[tenant] ?? tenant;
+
 const isEdit = ref(false);
 const keyword = ref('');
 const tenantFilter = ref<string>();
@@ -537,7 +547,9 @@ const [CreateDrawer, createDrawerApi] = useVbenDrawer({
               <span class="font-medium text-gray-900 dark:text-zinc-100">{{
                 record.tenant
               }}</span>
-              <span class="text-xs text-gray-400">{{ record.tenant }}</span>
+              <span class="text-xs text-gray-400">{{
+                aliasOfTenant(record.tenant)
+              }}</span>
             </div>
           </template>
 

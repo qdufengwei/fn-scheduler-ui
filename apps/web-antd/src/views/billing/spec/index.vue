@@ -24,11 +24,8 @@ import ListPageLayout from '#/components/business/list-page-layout.vue';
 import { GPU_MODEL_OPTIONS, memoryOfGpuModel } from '#/mock/gpu-models';
 import {
   MOCK_SPECS,
-  type SpecCategory,
-  type SpecInfo,
-  type SpecMode,
-  type SpecPublishStatus,
 } from '#/mock/spec';
+import type { SpecCategory, SpecInfo, SpecMode, SpecPublishStatus } from '#/mock/spec';
 import { showNotify, showWarning } from '#/utils/notify';
 
 const rows = ref<SpecInfo[]>([...MOCK_SPECS]);

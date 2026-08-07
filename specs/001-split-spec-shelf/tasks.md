@@ -295,8 +295,8 @@
 
 > 由 /speckit-converge 生成：对照 spec.md 评估代码实现，找出的差距追加为任务。append-only，不改既有任务。
 
-- [ ] T063 市场购买成功后联动生成 user-resource（进资源总览）：views/portal/market/index.vue 购买逻辑(362/395行)只生成订单+改节点库存，需追加 push 一条 UserResourceInfo 到资源总览数据，使购买后资源在智算服务>资源总览可见 per FR-039/US4-AC2 (missing)
-- [ ] T064 productStock 加配额双重限制：mock/product.ts productStock 当前只算集群内节点库存，按 research Q4 加 min(配额剩余, 库存) 作为实际可售套数 per FR-023 (partial)
-- [ ] T065 资源→实例→任务链路补任务入口：资源总览页 createInstance 改状态为使用中，但实例上「创建任务」入口未接（容器实例页/裸金属页加创建任务按钮，原型简化提示） per FR-044/US4-AC5 (partial)
-- [ ] T066 购买后触发跨产品库存重算：市场页购买后依赖刷新重算，未主动触发相关产品可用套数重算（跨产品库存互斥） per FR-035 (partial)
-- [ ] T067 市场卡片离线/售罄展示状态标记：集群离线/配额售罄时卡片置灰或标记（research Q6），当前 marketVisibleProducts 仅过滤 available>0，未区分展示状态 per FR-027 (partial)
+- [X] T063 市场购买成功后联动生成 user-resource（进资源总览）：views/portal/market/index.vue 购买逻辑(362/395行)只生成订单+改节点库存，需追加 push 一条 UserResourceInfo 到资源总览数据，使购买后资源在智算服务>资源总览可见 per FR-039/US4-AC2 (missing)
+- [X] T064 productStock 加配额双重限制：mock/product.ts productStock 当前只算集群内节点库存，按 research Q4 加 min(配额剩余, 库存) 作为实际可售套数 per FR-023 (partial)
+- [X] T065 资源→实例→任务链路补任务入口：资源总览页 createInstance 改状态为使用中，但实例上「创建任务」入口未接（容器实例页/裸金属页加创建任务按钮，原型简化提示） per FR-044/US4-AC5 (partial)
+- [X] T066 购买后触发跨产品库存重算：市场页购买后依赖刷新重算，未主动触发相关产品可用套数重算（跨产品库存互斥） per FR-035 (partial)
+- [X] T067 市场卡片离线/售罄展示状态标记：集群离线/配额售罄时卡片置灰或标记（research Q6），当前 marketVisibleProducts 仅过滤 available>0，未区分展示状态 per FR-027 (partial)

@@ -63,6 +63,8 @@ export interface ProductInfo {
   preorderEnabled: boolean;
   /** 创建时间 */
   createTime: string;
+  /** 关联节点 ID 列表；空数组=使用全部匹配节点，非空=仅使用这些节点 */
+  boundNodeIds: number[];
 }
 
 export const MOCK_PRODUCTS: ProductInfo[] = [
@@ -78,6 +80,7 @@ export const MOCK_PRODUCTS: ProductInfo[] = [
     price: { hourly: 6, monthly: 4320, yearly: 51840, discountEnabled: false },
     preorderEnabled: false,
     createTime: '2026-07-15 11:00:00',
+    boundNodeIds: [],
   },
   {
     productCode: 'zsy-A100-1-normal-bj',
@@ -91,6 +94,7 @@ export const MOCK_PRODUCTS: ProductInfo[] = [
     price: { hourly: 6, monthly: 4320, yearly: 51840, discountEnabled: false },
     preorderEnabled: false,
     createTime: '2026-07-15 11:10:00',
+    boundNodeIds: [],
   },
   {
     productCode: 'zsy-A800-1-share-bj',
@@ -104,6 +108,7 @@ export const MOCK_PRODUCTS: ProductInfo[] = [
     price: { hourly: 4.98, monthly: 3585.6, yearly: 43027.2, discountEnabled: false },
     preorderEnabled: false,
     createTime: '2026-07-25 17:00:00',
+    boundNodeIds: [],
   },
   {
     productCode: 'zsy-A100-4-normal-nj',
@@ -117,6 +122,7 @@ export const MOCK_PRODUCTS: ProductInfo[] = [
     price: { hourly: 24, monthly: 17280, yearly: 207360, discountEnabled: true, monthlyDiscount: 0.1, yearlyDiscount: 0.15 },
     preorderEnabled: true,
     createTime: '2026-07-15 11:20:00',
+    boundNodeIds: [],
   },
   {
     productCode: 'zsy-H100-整机-nj',
@@ -130,6 +136,7 @@ export const MOCK_PRODUCTS: ProductInfo[] = [
     price: { monthly: 41999, yearly: 419990, discountEnabled: false },
     preorderEnabled: false,
     createTime: '2026-07-20 15:00:00',
+    boundNodeIds: [],
   },
   {
     productCode: 'zsy-A100-整机-nj',
@@ -143,6 +150,7 @@ export const MOCK_PRODUCTS: ProductInfo[] = [
     price: { monthly: 28800, yearly: 288000, discountEnabled: false },
     preorderEnabled: false,
     createTime: '2026-07-22 12:00:00',
+    boundNodeIds: [],
   },
   {
     productCode: 'zsy-A100-8-normal-bj-草稿',
@@ -156,6 +164,7 @@ export const MOCK_PRODUCTS: ProductInfo[] = [
     price: {},
     preorderEnabled: false,
     createTime: '2026-08-01 09:00:00',
+    boundNodeIds: [],
   },
 ];
 
@@ -181,27 +190,37 @@ export function clusterOf(p: ProductInfo): ClusterInfo | undefined {
  *
  * - 容器产品（独享/共享）：可用套数 = 集群内同型号节点剩余可用卡数 ÷ 规格卡数（按节点取整后求和）
  * - 裸金属产品（整机）：可用 = 该集群内同型号裸金属节点中「未出售」的台数；总数=同型号裸金属节点数
+ *
+ * 支持节点子集过滤：若产品配置了 boundNodeIds（非空），则仅从这些节点计算库存。
  */
 export function productStock(p: ProductInfo, nodes: NodeInfo[] = MOCK_NODES) {
   const spec = specOf(p);
   if (!spec) return { used: 0, total: 0, available: 0 };
 
-  const clusterNodes = nodes.filter((n) => n.clusterId === p.clusterId);
+  let candidateNodes = nodes.filter((n) => n.clusterId === p.clusterId);
+
+  // 若产品配置了关联节点子集，只在这些节点里算
+  if (p.boundNodeIds.length > 0) {
+    candidateNodes = candidateNodes.filter((n) => p.boundNodeIds.includes(n.id));
+  }
 
   if (spec.mode === '整机') {
     // 裸金属：同型号裸金属节点，每台库存 0 或 1
-    const matched = clusterNodes.filter(
+    const matched = candidateNodes.filter(
       (n) =>
         n.resourceType === '裸金属' &&
         n.gpuModel === spec.gpuModel,
     );
     const total = matched.length;
     const sold = matched.filter((n) => n.allocationType !== '未出售').length;
-    return { used: sold, total, available: total - sold };
+    let available = total - sold;
+    // T064: 配额双重限制（quota>0 时取 min）
+    if (p.quota > 0) available = Math.min(p.quota, available);
+    return { used: sold, total, available };
   }
 
   // 容器（独享/共享）：按节点剩余可用卡数 ÷ 规格卡数，向下取整后求和
-  const matched = clusterNodes.filter(
+  const matched = candidateNodes.filter(
     (n) =>
       n.resourceType === '容器' &&
       n.gpuModel === spec.gpuModel,
@@ -213,6 +232,8 @@ export function productStock(p: ProductInfo, nodes: NodeInfo[] = MOCK_NODES) {
     total += Math.floor(n.totalGpu / spec.gpuCount);
     available += Math.floor(remain / spec.gpuCount);
   }
+  // T064: 配额双重限制（quota>0 时取 min）
+  if (p.quota > 0) available = Math.min(p.quota, available);
   const used = total - available;
   return { used, total, available };
 }
@@ -228,4 +249,31 @@ export function marketVisibleProducts(nodes: NodeInfo[] = MOCK_NODES): ProductIn
     const stock = productStock(p, nodes);
     return stock.available > 0;
   });
+}
+
+/**
+ * 设置产品关联的平台节点子集（不可变更新）。
+ *
+ * @param productCode 产品编码
+ * @param nodeIds 节点 ID 列表（空数组=使用全部匹配节点）
+ * @returns 更新后的产品；未找到返回 undefined
+ */
+export function setProductBoundNodes(
+  productCode: string,
+  nodeIds: number[],
+): ProductInfo | undefined {
+  const index = MOCK_PRODUCTS.findIndex((p) => p.productCode === productCode);
+  if (index === -1) return undefined;
+
+  const current = MOCK_PRODUCTS[index];
+  if (!current) return undefined;
+
+  const updated: ProductInfo = {
+    ...current,
+    boundNodeIds: [...nodeIds],
+  };
+
+  // 替换数组元素（不可变更新）
+  MOCK_PRODUCTS.splice(index, 1, updated);
+  return updated;
 }

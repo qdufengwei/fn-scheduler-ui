@@ -14,8 +14,8 @@ import { MOCK_BILLING_RECORDS } from '#/mock/billing-records';
 import {
   MOCK_MONTHLY_BILLS,
   feeRecordsOfBill,
-  type MonthlyBill,
 } from '#/mock/monthly-bill';
+import type { MonthlyBill } from '#/mock/monthly-bill';
 
 const rows = ref<MonthlyBill[]>([...MOCK_MONTHLY_BILLS]);
 

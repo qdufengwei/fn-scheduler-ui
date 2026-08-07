@@ -4,7 +4,8 @@ import { computed, ref } from 'vue';
 import { Button, Input, Select, Space, Table, Tag } from 'ant-design-vue';
 
 import ListPageLayout from '#/components/business/list-page-layout.vue';
-import { MOCK_INSTANCES, type InstanceInfo } from '#/mock/instance';
+import type { InstanceInfo } from '#/mock/instance';
+import { MOCK_INSTANCES } from '#/mock/instance';
 import { showNotify } from '#/utils/notify';
 
 const rows = ref<InstanceInfo[]>(
@@ -48,6 +49,11 @@ const stopInstance = (r: InstanceInfo) => {
   const idx = rows.value.findIndex((x) => x.id === r.id);
   if (idx >= 0) rows.value[idx] = { ...r, status: '已停止', usage: '已停止' };
   showNotify(`实例 ${r.id} 已停止`);
+};
+
+// T065: 实例上创建任务入口（原型简化：仅提示，跳转任务创建页留待后续）
+const createTask = (r: InstanceInfo) => {
+  showNotify(`在实例 ${r.id} 上创建训练/推理任务（原型简化，任务创建页留待后续）`);
 };
 </script>
 
@@ -95,6 +101,14 @@ const stopInstance = (r: InstanceInfo) => {
         <template v-else-if="column.key === 'action'">
           <Space>
             <Button type="link" size="small">详情</Button>
+            <Button
+              v-if="(record as InstanceInfo).status === '运行中'"
+              type="link"
+              size="small"
+              @click="createTask(record as InstanceInfo)"
+            >
+              创建任务
+            </Button>
             <Button
               v-if="(record as InstanceInfo).status === '运行中'"
               type="link"

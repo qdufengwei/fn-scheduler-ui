@@ -22,10 +22,8 @@ import ListPageLayout from '#/components/business/list-page-layout.vue';
 import { MOCK_NODES } from '#/mock/node';
 import {
   MOCK_ORDERS,
-  type OrderInfo,
-  type PurchaseAllocationType,
-  type ResourceStatus,
 } from '#/mock/order';
+import type { OrderInfo, PurchaseAllocationType, ResourceStatus } from '#/mock/order';
 
 // Lucide 图标引用
 const Trash2 = createIconifyIcon('lucide:trash-2');
@@ -293,8 +291,8 @@ const openMigDrawer = (record: UserResource, node?: NodeResource) => {
         const match = part.trim().match(/(\d+)g\.(\d+)gb/);
         return {
           id: idx + 1,
-          compute: match ? Number.parseInt(match[1]!, 10) : 0,
-          memory: match ? Number.parseInt(match[2]!, 10) : 0,
+          compute: match ? Number.parseInt(match[1] ?? '0', 10) : 0,
+          memory: match ? Number.parseInt(match[2] ?? '0', 10) : 0,
         };
       });
     customConfigs.value =
