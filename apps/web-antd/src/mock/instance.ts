@@ -15,7 +15,7 @@ import type { UserResourceInfo } from '#/mock/user-resource';
 export type InstanceType = '容器实例' | '虚拟机裸金属';
 
 /** 实例状态 */
-export type InstanceStatus = '运行中' | '已停止' | '异常';
+export type InstanceStatus = '已停止' | '异常' | '运行中';
 
 export interface InstanceInfo {
   /** 实例 ID/名称 */
@@ -53,7 +53,7 @@ export const MOCK_INSTANCES: InstanceInfo[] = [
     usage: '训练任务进行中',
     createTime: '2026-08-03 10:00:00',
     username: 'test01',
-    billAmount: 1280.50,
+    billAmount: 1280.5,
     runtime: '22天1小时16分钟',
   },
   {
@@ -66,7 +66,7 @@ export const MOCK_INSTANCES: InstanceInfo[] = [
     usage: '推理服务运行中',
     createTime: '2026-07-20 16:00:00',
     username: 'test01',
-    billAmount: 8900.00,
+    billAmount: 8900,
     runtime: '12天4小时',
   },
   {
@@ -88,7 +88,9 @@ export const MOCK_INSTANCES: InstanceInfo[] = [
  * 根据资源创建实例（资源总览「创建实例」时调用）。
  * 静态原型：直接 push 到模块级数组，实例列表页读取时可见。
  */
-export function createInstanceFromResource(resource: UserResourceInfo): InstanceInfo {
+export function createInstanceFromResource(
+  resource: UserResourceInfo,
+): InstanceInfo {
   // 根据产品编码判断实例类型：含「整机」为裸金属，否则为容器实例
   const isBareMetal = resource.productCode.includes('整机');
   const type: InstanceType = isBareMetal ? '虚拟机裸金属' : '容器实例';

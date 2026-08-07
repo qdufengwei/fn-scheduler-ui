@@ -3,8 +3,8 @@
  * 聚合各门户子服务的统计指标与模块介绍配置
  */
 
-import { buildBareMetalProducts } from './market';
 import { MOCK_NODES } from '../node';
+import { buildBareMetalProducts } from './market';
 
 // 厂商 logo 文件名映射（对应 assets/vendors/*.svg）
 export interface LogoItem {
@@ -249,7 +249,7 @@ export const FEATURED_MODEL_CARDS: FeaturedModelCard[] = [
     category: '自然语言处理',
     description:
       'DeepSeek-V3 是深度求索开发的超大规模MoE语言模型，总参数量达671B，激活参数37B。在代码生成、数学推理、多轮对话等任务上表现卓越。',
-    downloads: 89000,
+    downloads: 89_000,
     likes: 2341,
     license: 'mit',
     route: '/portal/maas/model',
@@ -262,7 +262,7 @@ export const FEATURED_MODEL_CARDS: FeaturedModelCard[] = [
     category: 'llama',
     description:
       'Meta Llama 3 是Meta开发的最先进的开源语言模型。8B参数版本在同等规模模型中表现最优，支持多种自然语言处理任务。',
-    downloads: 156000,
+    downloads: 156_000,
     likes: 4521,
     license: 'llama3',
     route: '/portal/maas/model',
@@ -288,7 +288,7 @@ export const FEATURED_MODEL_CARDS: FeaturedModelCard[] = [
     category: '语音处理',
     description:
       'Whisper Large V3 是OpenAI开发的自动语音识别模型，支持多语言转录和翻译。在噪声环境下依然保持高精度识别能力。',
-    downloads: 62000,
+    downloads: 62_000,
     likes: 1567,
     license: 'mit',
     route: '/portal/maas/model',
@@ -325,7 +325,7 @@ export const FEATURED_TOKEN_CARDS: FeaturedTokenCard[] = [
       'DeepSeek 自研 MoE 大模型，671B 参数量，37B 激活。出色的中英文理解、代码生成与数学推理能力，性价比极高。',
     inputPrice: 1,
     outputPrice: 2,
-    contextLength: 65536,
+    contextLength: 65_536,
     maxOutputTokens: 8192,
     route: '/portal/token-market',
   },
@@ -340,8 +340,8 @@ export const FEATURED_TOKEN_CARDS: FeaturedTokenCard[] = [
       'DeepSeek 推理模型，具备深度思考能力。在数学、代码、科学推理等复杂任务上表现卓越，适合需要逐步推理的场景。',
     inputPrice: 4,
     outputPrice: 16,
-    contextLength: 65536,
-    maxOutputTokens: 32768,
+    contextLength: 65_536,
+    maxOutputTokens: 32_768,
     route: '/portal/token-market',
   },
   {
@@ -355,7 +355,7 @@ export const FEATURED_TOKEN_CARDS: FeaturedTokenCard[] = [
       'Claude 3.5 增强版，在代码生成、视觉理解、推理能力上大幅提升，速度与 Opus 相当。',
     inputPrice: 21,
     outputPrice: 105,
-    contextLength: 200000,
+    contextLength: 200_000,
     maxOutputTokens: 8192,
     route: '/portal/token-market',
   },
@@ -370,8 +370,8 @@ export const FEATURED_TOKEN_CARDS: FeaturedTokenCard[] = [
       'GPT-4o 轻量版，速度快、成本低，支持多模态，适合高并发对话与基础文本处理场景。',
     inputPrice: 1.05,
     outputPrice: 4.2,
-    contextLength: 128000,
-    maxOutputTokens: 16384,
+    contextLength: 128_000,
+    maxOutputTokens: 16_384,
     route: '/portal/token-market',
   },
 ];
@@ -390,7 +390,8 @@ export const AI_DEV_FEATURES: DevFeature[] = [
     key: 'training',
     title: '训练任务',
     icon: 'lucide:graduation-cap',
-    description: '大规模分布式训练，弹性调度 GPU 集群，支持断点续训与混合精度。',
+    description:
+      '大规模分布式训练，弹性调度 GPU 集群，支持断点续训与混合精度。',
     route: '/portal/ai-dev/training',
   },
   {
@@ -497,7 +498,7 @@ export const FEATURED_COMPUTE_CARDS: FeaturedComputeCard[] = [
     id: 'zsy-a100-nj',
     title: 'NVIDIA A100 · 单卡',
     gpuBadge: 'A100',
-    hourlyPrice: 6.0,
+    hourlyPrice: 6,
     monthlyPrice: 2880,
     billingLabel: '按量计费',
     zone: '南京A100',
@@ -531,8 +532,8 @@ export const FEATURED_COMPUTE_CARDS: FeaturedComputeCard[] = [
     id: 'zsy-a100-nj-4card',
     title: 'NVIDIA A100 · 4 卡',
     gpuBadge: 'A100×4',
-    hourlyPrice: 24.0,
-    monthlyPrice: 11520,
+    hourlyPrice: 24,
+    monthlyPrice: 11_520,
     billingLabel: '按量计费',
     zone: '南京A100',
     availableCount: 3,
@@ -645,7 +646,7 @@ export const FEATURED_DATASET_CARDS: FeaturedDatasetCard[] = [
     category: '文本生成',
     description:
       '中文Alpaca指令数据集，包含5万条高质量的中文指令-回复对，涵盖问答、创作、编程、数学推理等多种任务类型，适用于中文大语言模型的指令微调训练。',
-    downloads: 45200,
+    downloads: 45_200,
     size: '128MB',
     format: 'JSON',
     license: 'apache-2.0',
@@ -658,7 +659,7 @@ export const FEATURED_DATASET_CARDS: FeaturedDatasetCard[] = [
     category: '通用检测',
     description:
       'COCO 2017数据集是计算机视觉领域最广泛使用的基准数据集之一，包含超过11.8万张训练图像和5000张验证图像，标注涵盖目标检测、关键点检测、图像分割和图像描述等多种任务。',
-    downloads: 89300,
+    downloads: 89_300,
     size: '25.2GB',
     format: 'JSON + Images',
     license: 'cc-by-4.0',
@@ -671,7 +672,7 @@ export const FEATURED_DATASET_CARDS: FeaturedDatasetCard[] = [
     category: '智能对话',
     description:
       'BELLE中文指令微调数据集，包含200万条中文指令-回复对，覆盖多轮对话、知识问答、创意写作等多种场景，适用于中文大语言模型的指令微调。',
-    downloads: 32100,
+    downloads: 32_100,
     size: '3.8GB',
     format: 'JSONL',
     license: 'apache-2.0',
@@ -684,7 +685,7 @@ export const FEATURED_DATASET_CARDS: FeaturedDatasetCard[] = [
     category: '语音识别',
     description:
       'LibriSpeech是英语语音识别领域最常用的开源数据集，包含约1000小时的英语朗读语音，来源于LibriVox的有声读物项目，已按干净/嘈杂分组并按说话人划分。',
-    downloads: 56700,
+    downloads: 56_700,
     size: '58GB',
     format: 'FLAC + TXT',
     license: 'cc-by-4.0',

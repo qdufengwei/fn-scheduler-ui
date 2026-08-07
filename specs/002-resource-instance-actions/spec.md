@@ -8,7 +8,7 @@
 
 **Input**: 普通用户的资源总览页面操作列「创建实例」和「详情」按钮对应的交互行为设计
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - 从空闲资源创建实例 (Priority: P1)
 
@@ -63,7 +63,7 @@
 - 用户尝试对「使用中」状态的资源点击「删除」时，应阻止操作并提示「使用中的资源无法删除，请先停止实例」
 - 资源所属集群离线时，创建实例操作应提示「集群当前离线，无法创建实例」
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -83,7 +83,7 @@
 - **实例（Instance）**: 从资源创建的运行态实体，分为容器实例和裸金属实例
 - **规格（Spec）**: 资源的算力规格模板，包含GPU型号、卡数、显存、CPU、内存、驱动版本
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

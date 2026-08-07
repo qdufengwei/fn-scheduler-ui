@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import type { InstanceInfo } from '#/mock/instance';
+
 import { computed, ref } from 'vue';
 
 import { Button, Input, Select, Space, Table, Tag } from 'ant-design-vue';
 
 import ListPageLayout from '#/components/business/list-page-layout.vue';
-import type { InstanceInfo } from '#/mock/instance';
 import { MOCK_INSTANCES } from '#/mock/instance';
 import { showNotify } from '#/utils/notify';
 
@@ -19,8 +20,7 @@ const filteredRows = computed(() =>
     const byName =
       !filters.value.name ||
       r.id.toLowerCase().includes(filters.value.name.toLowerCase());
-    const byStatus =
-      !filters.value.status || r.status === filters.value.status;
+    const byStatus = !filters.value.status || r.status === filters.value.status;
     return byName && byStatus;
   }),
 );
@@ -39,7 +39,12 @@ const columns = [
   { title: '实例ID/名称', dataIndex: 'id', key: 'id', width: 180 },
   { title: '状态', dataIndex: 'status', key: 'status', width: 100 },
   { title: 'IP', dataIndex: 'ip', key: 'ip', width: 140 },
-  { title: '产品名称', dataIndex: 'productName', key: 'productName', width: 200 },
+  {
+    title: '产品名称',
+    dataIndex: 'productName',
+    key: 'productName',
+    width: 200,
+  },
   { title: '使用情况', dataIndex: 'usage', key: 'usage', width: 200 },
   { title: '创建时间', dataIndex: 'createTime', key: 'createTime', width: 180 },
   { title: '操作', key: 'action', width: 160, fixed: 'right' as const },
@@ -47,13 +52,15 @@ const columns = [
 
 const stopInstance = (r: InstanceInfo) => {
   const idx = rows.value.findIndex((x) => x.id === r.id);
-  if (idx >= 0) rows.value[idx] = { ...r, status: '已停止', usage: '已停止' };
+  if (idx !== -1) rows.value[idx] = { ...r, status: '已停止', usage: '已停止' };
   showNotify(`实例 ${r.id} 已停止`);
 };
 
 // T065: 实例上创建任务入口（原型简化：仅提示，跳转任务创建页留待后续）
 const createTask = (r: InstanceInfo) => {
-  showNotify(`在实例 ${r.id} 上创建训练/推理任务（原型简化，任务创建页留待后续）`);
+  showNotify(
+    `在实例 ${r.id} 上创建训练/推理任务（原型简化，任务创建页留待后续）`,
+  );
 };
 </script>
 
@@ -94,7 +101,9 @@ const createTask = (r: InstanceInfo) => {
     >
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'status'">
-          <Tag :color="statusColor[(record as InstanceInfo).status] ?? 'default'">
+          <Tag
+            :color="statusColor[(record as InstanceInfo).status] ?? 'default'"
+          >
             {{ (record as InstanceInfo).status }}
           </Tag>
         </template>

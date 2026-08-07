@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { GpuSpecOption } from '#/utils/resource-options';
+
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -20,7 +22,6 @@ import {
 import GpuSpecSelector from '#/components/business/gpu-spec-selector.vue';
 import { formatMoney } from '#/utils/billing';
 import { showInfo } from '#/utils/notify';
-import type { GpuSpecOption } from '#/utils/resource-options';
 
 const router = useRouter();
 const createForm = ref({

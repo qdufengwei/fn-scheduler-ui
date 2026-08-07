@@ -58,7 +58,7 @@ interface ApiKey {
 
 // 租户账号 → 别名（与 admin-organization/tenant.vue 保持一致）
 const TENANT_ALIAS: Record<string, string> = {
-  'test01': '研发部门',
+  test01: '研发部门',
   'platform-operator': '平台运营',
   'ai-research': 'AI研究院',
 };

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { UserResourceInfo } from '#/mock/user-resource';
+
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -17,12 +19,11 @@ import { clusterById } from '#/mock/cluster';
 import { createInstanceFromResource } from '#/mock/instance';
 import { specById } from '#/mock/spec';
 import { markResourceInUse } from '#/mock/user-resource';
-import type { UserResourceInfo } from '#/mock/user-resource';
 import { showNotify } from '#/utils/notify';
 
 const props = defineProps<{
   open: boolean;
-  resource: UserResourceInfo | null;
+  resource: null | UserResourceInfo;
 }>();
 
 const emit = defineEmits<{
@@ -178,9 +179,10 @@ const handleSubmit = () => {
   handleClose();
   emit('created');
 
-  const targetPath = instance.type === '虚拟机裸金属'
-    ? '/user-resource/bare-metal'
-    : '/user-resource/container-instance';
+  const targetPath =
+    instance.type === '虚拟机裸金属'
+      ? '/user-resource/bare-metal'
+      : '/user-resource/container-instance';
   router.push(targetPath);
 };
 </script>
@@ -194,7 +196,10 @@ const handleSubmit = () => {
   >
     <div v-if="props.resource && spec" class="space-y-0">
       <!-- 集群离线提示 -->
-      <div v-if="clusterOffline" class="bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-sm text-yellow-800 mb-4">
+      <div
+        v-if="clusterOffline"
+        class="bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-sm text-yellow-800 mb-4"
+      >
         集群当前离线，无法创建实例
       </div>
 
@@ -203,7 +208,11 @@ const handleSubmit = () => {
       <div class="grid grid-cols-2 gap-y-2 gap-x-4 bg-gray-50 rounded-lg p-4">
         <div class="flex">
           <span class="w-24 text-sm text-gray-500 shrink-0">计费方式</span>
-          <span class="text-sm text-gray-900">{{ props.resource.billingMode === '按量' ? '按量计费' : props.resource.billingMode }}</span>
+          <span class="text-sm text-gray-900">{{
+            props.resource.billingMode === '按量'
+              ? '按量计费'
+              : props.resource.billingMode
+          }}</span>
         </div>
         <div class="flex">
           <span class="w-24 text-sm text-gray-500 shrink-0">选址地区</span>
@@ -218,7 +227,9 @@ const handleSubmit = () => {
       <div class="grid grid-cols-2 gap-y-2 gap-x-4 bg-gray-50 rounded-lg p-4">
         <div class="flex">
           <span class="w-20 text-sm text-gray-500 shrink-0">GPU型号</span>
-          <span class="text-sm text-gray-900">{{ props.resource.gpuModel }}</span>
+          <span class="text-sm text-gray-900">{{
+            props.resource.gpuModel
+          }}</span>
         </div>
         <div class="flex">
           <span class="w-20 text-sm text-gray-500 shrink-0">GPU模式</span>
@@ -230,15 +241,21 @@ const handleSubmit = () => {
         </div>
         <div class="flex">
           <span class="w-20 text-sm text-gray-500 shrink-0">GPU数量</span>
-          <span class="text-sm text-gray-900">{{ props.resource.gpuCount }}</span>
+          <span class="text-sm text-gray-900">{{
+            props.resource.gpuCount
+          }}</span>
         </div>
         <div class="flex">
           <span class="w-20 text-sm text-gray-500 shrink-0">内存</span>
-          <span class="text-sm text-gray-900">{{ props.resource.memory ?? 248 }}GB</span>
+          <span class="text-sm text-gray-900"
+            >{{ props.resource.memory ?? 248 }}GB</span
+          >
         </div>
         <div class="flex">
           <span class="w-20 text-sm text-gray-500 shrink-0">CPU核心</span>
-          <span class="text-sm text-gray-900">{{ props.resource.cpu ?? 15 }}核</span>
+          <span class="text-sm text-gray-900"
+            >{{ props.resource.cpu ?? 15 }}核</span
+          >
         </div>
         <div class="flex">
           <span class="w-20 text-sm text-gray-500 shrink-0">系统盘</span>
@@ -268,7 +285,9 @@ const handleSubmit = () => {
               { label: '1000GB', value: 1000 },
             ]"
           />
-          <Button type="link" size="small" :disabled="clusterOffline">查看详情</Button>
+          <Button type="link" size="small" :disabled="clusterOffline">
+            查看详情
+          </Button>
         </div>
       </div>
 
@@ -296,7 +315,10 @@ const handleSubmit = () => {
           :disabled="clusterOffline"
           placeholder="选择我的镜像"
           :options="[
-            { label: 'my-pytorch-v1 / 2.1.0 / 3.10 / 12.1', value: 'my-pytorch-v1' },
+            {
+              label: 'my-pytorch-v1 / 2.1.0 / 3.10 / 12.1',
+              value: 'my-pytorch-v1',
+            },
           ]"
         />
       </div>
@@ -309,7 +331,9 @@ const handleSubmit = () => {
         <div class="flex items-center justify-between">
           <div>
             <div class="text-sm font-medium text-gray-700">智能管控</div>
-            <div class="text-xs text-gray-500 mt-1">开启后系统将自动优化资源配置和调度</div>
+            <div class="text-xs text-gray-500 mt-1">
+              开启后系统将自动优化资源配置和调度
+            </div>
           </div>
           <Switch v-model:checked="smartControl" :disabled="clusterOffline" />
         </div>

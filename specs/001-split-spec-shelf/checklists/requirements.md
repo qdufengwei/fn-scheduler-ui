@@ -1,8 +1,6 @@
 # Specification Quality Checklist: 拆分产品管理为规格管理与产品货架
 
-**Purpose**: Validate specification completeness and quality before proceeding to planning
-**Created**: 2026-08-04
-**Feature**: [spec.md](../spec.md)
+**Purpose**: Validate specification completeness and quality before proceeding to planning **Created**: 2026-08-04 **Feature**: [spec.md](../spec.md)
 
 ## Content Quality
 

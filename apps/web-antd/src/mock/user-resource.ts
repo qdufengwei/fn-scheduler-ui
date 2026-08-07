@@ -8,7 +8,7 @@
 import type { BillingMode } from '#/mock/product';
 
 /** 资源使用状态：空闲（未创建实例）/ 已占用（已创建实例） */
-export type ResourceUseStatus = '空闲' | '已占用';
+export type ResourceUseStatus = '已占用' | '空闲';
 
 export interface UserResourceInfo {
   /** 资源 ID/名称 */
@@ -134,7 +134,7 @@ export function genResourceId(): string {
 export function markResourceInUse(id: string): boolean {
   const idx = MOCK_USER_RESOURCES.findIndex((r) => r.id === id);
   const current = MOCK_USER_RESOURCES[idx];
-  if (idx >= 0 && current) {
+  if (idx !== -1 && current) {
     MOCK_USER_RESOURCES[idx] = { ...current, useStatus: '已占用' };
     return true;
   }
@@ -147,7 +147,7 @@ export function markResourceInUse(id: string): boolean {
  */
 export function deleteResource(id: string): boolean {
   const idx = MOCK_USER_RESOURCES.findIndex((r) => r.id === id);
-  if (idx >= 0) {
+  if (idx !== -1) {
     MOCK_USER_RESOURCES.splice(idx, 1);
     return true;
   }

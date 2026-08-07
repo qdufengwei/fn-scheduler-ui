@@ -6,12 +6,12 @@ import { createIconifyIcon } from '@vben/icons';
 
 import {
   Button,
-  Tabs,
-  Tag,
-  Table,
   Divider,
   Input,
   Select,
+  Table,
+  Tabs,
+  Tag,
 } from 'ant-design-vue';
 
 import { DATASET_PRODUCTS } from '#/mock/portal/maas-dataset';
@@ -48,11 +48,11 @@ function goBack() {
 }
 
 function formatDownloads(count: number): string {
-  if (count >= 1000000) {
-    return `${(count / 1000000).toFixed(1)}m`;
+  if (count >= 1_000_000) {
+    return `${(count / 1_000_000).toFixed(1)}m`;
   }
-  if (count >= 10000) {
-    return `${(count / 10000).toFixed(1)}万`;
+  if (count >= 10_000) {
+    return `${(count / 10_000).toFixed(1)}万`;
   }
   if (count >= 1000) {
     return `${(count / 1000).toFixed(1)}k`;
@@ -75,11 +75,11 @@ const tocItems = computed<TocItem[]>(() => {
   if (!dataset.value?.introContent) return [];
   const regex = /<h([2-3])[^>]*>(.*?)<\/h[2-3]>/g;
   const items: TocItem[] = [];
-  let match: RegExpExecArray | null;
+  let match: null | RegExpExecArray;
   while ((match = regex.exec(dataset.value.introContent)) !== null) {
     const level = Number.parseInt(match[1] ?? '2', 10);
-    const text = (match[2] ?? '').replace(/<[^>]+>/g, '').trim();
-    const id = text.toLowerCase().replace(/[^a-z0-9一-鿿]+/g, '-');
+    const text = (match[2] ?? '').replaceAll(/<[^>]+>/g, '').trim();
+    const id = text.toLowerCase().replaceAll(/[^a-z0-9一-鿿]+/g, '-');
     items.push({ id, text, level });
   }
   return items;
@@ -189,7 +189,7 @@ const previewColumns = computed(() => {
 
       <!-- 子Tab -->
       <div class="detail-card">
-        <Tabs v-model:activeKey="activeTab" class="detail-tabs">
+        <Tabs v-model:active-key="activeTab" class="detail-tabs">
           <!-- 数据集介绍 -->
           <Tabs.TabPane key="intro" tab="数据集介绍">
             <div class="intro-layout">
@@ -213,7 +213,7 @@ const previewColumns = computed(() => {
                   v-if="dataset.introContent"
                   class="intro-content"
                   v-html="dataset.introContent"
-                />
+                ></div>
                 <div v-else class="intro-placeholder">
                   <p>暂无数据集介绍内容</p>
                 </div>

@@ -2,7 +2,7 @@ import type { BillingRole } from '#/utils/billing';
 
 export interface BillingRecord {
   amount: number;
-  billingStatus: '计费中' | '已结算' | '已停止' | '异常';
+  billingStatus: '已停止' | '已结算' | '异常' | '计费中';
   endTime?: string;
   gpuHours: number;
   id: string;
@@ -12,8 +12,8 @@ export interface BillingRecord {
   startTime: string;
   taskId: string;
   taskName: string;
-  taskStatus: '排队中' | '运行中' | '已完成' | '已停止' | '异常';
-  taskType: '开发机' | '模型微调' | '推理服务' | '训练任务';
+  taskStatus: '已停止' | '已完成' | '异常' | '排队中' | '运行中';
+  taskType: '开发机' | '推理服务' | '模型微调' | '训练任务';
   tenant: string;
   unitPrice: number;
   user: string;

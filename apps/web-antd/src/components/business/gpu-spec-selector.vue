@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { GpuSpecOption } from '#/utils/resource-options';
+
 import { computed, ref } from 'vue';
 
 import { Button, Input, Modal, Select, Space, Table } from 'ant-design-vue';
@@ -7,7 +9,6 @@ import {
   findGpuSpecOption,
   getAvailableGpuSpecOptions,
 } from '#/utils/resource-options';
-import type { GpuSpecOption } from '#/utils/resource-options';
 
 const props = withDefaults(
   defineProps<{
@@ -21,7 +22,7 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  'selected-change': [value: GpuSpecOption | undefined];
+  selectedChange: [value: GpuSpecOption | undefined];
   'update:modelValue': [value: string | undefined];
 }>();
 
@@ -43,12 +44,10 @@ const filteredOptions = computed(() => {
 });
 
 const resourceModeOptions = computed(() =>
-  Array.from(new Set(options.value.map((item) => item.resourceMode))).map(
-    (value) => ({
-      label: value,
-      value,
-    }),
-  ),
+  [...new Set(options.value.map((item) => item.resourceMode))].map((value) => ({
+    label: value,
+    value,
+  })),
 );
 
 const columns = [
@@ -77,7 +76,7 @@ const columns = [
 function handleChange(value: any) {
   const nextValue = value === undefined ? undefined : String(value);
   emit('update:modelValue', nextValue);
-  emit('selected-change', findGpuSpecOption(nextValue));
+  emit('selectedChange', findGpuSpecOption(nextValue));
 }
 
 function selectOption(record: GpuSpecOption) {

@@ -1,8 +1,6 @@
 # Quickstart: 文档验证清单
 
-**Feature**: 001-split-spec-shelf
-**Date**: 2026-08-04
-**目的**: 重写后的 `docs/算力市场模块业务流程设计.md` 验收方式（非代码测试）。
+**Feature**: 001-split-spec-shelf **Date**: 2026-08-04 **目的**: 重写后的 `docs/算力市场模块业务流程设计.md` 验收方式（非代码测试）。
 
 ---
 

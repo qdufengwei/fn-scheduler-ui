@@ -15,10 +15,10 @@
 export type SpecCategory = '智算' | '通算';
 
 /** 规格模式：决定 GPU 的使用方式 */
-export type SpecMode = '独享' | '共享' | '整机';
+export type SpecMode = '共享' | '整机' | '独享';
 
 /** 规格发布状态：未发布（草稿）/ 已发布（定稿，可被产品引用） */
-export type SpecPublishStatus = '未发布' | '已发布';
+export type SpecPublishStatus = '已发布' | '未发布';
 
 export interface SpecInfo {
   /** 规格 id */

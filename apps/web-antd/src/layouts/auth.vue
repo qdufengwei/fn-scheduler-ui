@@ -5,7 +5,7 @@ import { AuthPageLayout } from '@vben/layouts';
 import { preferences } from '@vben/preferences';
 
 import { $t } from '#/locales';
-import { PORTAL_WINDOW_NAME, openOrFocus } from '#/utils/tab';
+import { openOrFocus, PORTAL_WINDOW_NAME } from '#/utils/tab';
 
 const appName = computed(() => preferences.app.name);
 const logo = computed(() => preferences.logo.source);

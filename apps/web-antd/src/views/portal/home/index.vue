@@ -60,7 +60,10 @@ const AdvantageIconMap: Record<string, ReturnType<typeof createIconifyIcon>> = {
 };
 
 // 能力叙事 Tab + 卖点 icon（lucide 前缀，预注册避免运行时动态创建）
-const CapabilityIconMap: Record<string, ReturnType<typeof createIconifyIcon>> = {
+const CapabilityIconMap: Record<
+  string,
+  ReturnType<typeof createIconifyIcon>
+> = {
   'lucide:cpu': createIconifyIcon('lucide:cpu'),
   'lucide:brain': createIconifyIcon('lucide:brain'),
   'lucide:coins': createIconifyIcon('lucide:coins'),
@@ -101,7 +104,7 @@ function getScenarioIcon(icon: string) {
 // Hero 轮播：4 张 slide 自动 5s 切换，圆点 + 左右箭头手动切换，hover 暂停
 const currentSlide = ref(0);
 const isPaused = ref(false);
-let slideTimer: ReturnType<typeof setInterval> | null = null;
+let slideTimer: null | ReturnType<typeof setInterval> = null;
 
 // 能力叙事 Tab：默认激活第一个
 const activeCapTab = ref(CAPABILITY_TABS[0]?.key ?? 'compute');
@@ -137,9 +140,9 @@ onMounted(() => {
   startAutoplay();
   // 刷新进入首页时，浏览器可能已恢复滚动到中间位置，强制回到顶部。
   // 仅在 reload 时执行，避免与 vue-router scrollBehavior 的正常导航冲突。
-  const navEntry = performance.getEntriesByType(
-    'navigation',
-  )[0] as PerformanceNavigationTiming | undefined;
+  const navEntry = performance.getEntriesByType('navigation')[0] as
+    | PerformanceNavigationTiming
+    | undefined;
   if (navEntry?.type === 'reload') {
     nextTick(() => window.scrollTo(0, 0));
   }
@@ -151,8 +154,8 @@ onUnmounted(() => {
 
 // 格式化下载量（万级以上显示「x.x万」）
 function formatDownloads(count: number): string {
-  if (count >= 10000) {
-    return `${(count / 10000).toFixed(1)}万`;
+  if (count >= 10_000) {
+    return `${(count / 10_000).toFixed(1)}万`;
   }
   return String(count);
 }
@@ -195,7 +198,9 @@ function goTo(route: string) {
           v-for="slide in HERO_SLIDES.filter((s) => s.bgImage)"
           :key="`bg-${slide.key}`"
           class="hero-image"
-          :class="{ 'hero-bg--active': slide.key === HERO_SLIDES[currentSlide]?.key }"
+          :class="{
+            'hero-bg--active': slide.key === HERO_SLIDES[currentSlide]?.key,
+          }"
           :src="`${baseUrl}${slide.bgImage}`"
           :alt="slide.eyebrow"
         />
@@ -204,8 +209,10 @@ function goTo(route: string) {
              图片背景画面偏暗(81~131)，用轻 overlay 让画面透出、避免整体发黑 -->
         <div
           class="hero-overlay"
-          :class="{ 'hero-overlay--image': !!HERO_SLIDES[currentSlide]?.bgImage }"
-        />
+          :class="{
+            'hero-overlay--image': !!HERO_SLIDES[currentSlide]?.bgImage,
+          }"
+        ></div>
       </div>
 
       <div class="hero-inner">
@@ -254,7 +261,7 @@ function goTo(route: string) {
             :class="{ 'hero-dot--active': i === currentSlide }"
             :aria-label="`切换到第 ${i + 1} 张`"
             @click="goSlide(i)"
-          />
+          ></button>
         </div>
       </div>
 
@@ -307,8 +314,8 @@ function goTo(route: string) {
         <div class="logo-wall-track">
           <!-- 第一排 向左滚动 -->
           <div class="logo-row">
-            <div class="logo-row-mask logo-row-mask--left" />
-            <div class="logo-row-mask logo-row-mask--right" />
+            <div class="logo-row-mask logo-row-mask--left"></div>
+            <div class="logo-row-mask logo-row-mask--right"></div>
             <div class="logo-row-scroll logo-row-scroll--left">
               <template v-for="n in 4" :key="`top-${n}`">
                 <div
@@ -331,8 +338,8 @@ function goTo(route: string) {
 
           <!-- 第二排 向右滚动 -->
           <div class="logo-row">
-            <div class="logo-row-mask logo-row-mask--left" />
-            <div class="logo-row-mask logo-row-mask--right" />
+            <div class="logo-row-mask logo-row-mask--left"></div>
+            <div class="logo-row-mask logo-row-mask--right"></div>
             <div class="logo-row-scroll logo-row-scroll--right">
               <template v-for="n in 4" :key="`bottom-${n}`">
                 <div
@@ -402,7 +409,7 @@ function goTo(route: string) {
           </div>
         </div>
         <div class="capability-visual">
-          <div class="capability-visual-glow" />
+          <div class="capability-visual-glow"></div>
           <div class="capability-visual-icon">
             <component :is="getCapabilityIcon(tab.icon)" />
           </div>
@@ -413,7 +420,9 @@ function goTo(route: string) {
     <!-- ② 算力精选（算力市场模块） -->
     <section class="compute-section">
       <h2 class="section-title">算力精选</h2>
-      <p class="section-desc">主流 GPU 弹性租用与裸金属独享，覆盖训练、推理全场景</p>
+      <p class="section-desc">
+        主流 GPU 弹性租用与裸金属独享，覆盖训练、推理全场景
+      </p>
 
       <h3 class="subgroup-title">容器算力 · 按量计费</h3>
       <div class="compute-card-list">
@@ -442,7 +451,7 @@ function goTo(route: string) {
 
           <div class="compute-card-meta">
             <span class="compute-zone">{{ card.zone }}</span>
-            <span class="compute-divider" />
+            <span class="compute-divider"></span>
             <span class="compute-available">
               {{ card.availableCount }} 套可租
             </span>
@@ -499,7 +508,7 @@ function goTo(route: string) {
 
           <div class="compute-card-meta">
             <span class="compute-zone">{{ card.zone }}</span>
-            <span class="compute-divider" />
+            <span class="compute-divider"></span>
             <span class="compute-available">
               {{ card.available ? `可租至 ${card.rentableUntil}` : '已售罄' }}
             </span>
@@ -568,7 +577,9 @@ function goTo(route: string) {
     <!-- ③ MaaS 模型服务（MaaS 模块：模型 + 数据集） -->
     <section class="model-section">
       <h2 class="section-title">MaaS 模型服务</h2>
-      <p class="section-desc">模型仓库与数据集市场，覆盖文本、视觉、语音等多模态能力</p>
+      <p class="section-desc">
+        模型仓库与数据集市场，覆盖文本、视觉、语音等多模态能力
+      </p>
 
       <h3 class="subgroup-title">开源模型</h3>
       <div class="model-card-list">
@@ -585,7 +596,9 @@ function goTo(route: string) {
 
           <div class="model-card-tags">
             <span class="model-tag">{{ card.category }}</span>
-            <span class="model-tag model-tag--ghost">{{ card.parameters }}</span>
+            <span class="model-tag model-tag--ghost">{{
+              card.parameters
+            }}</span>
             <span class="model-tag model-tag--ghost">{{ card.license }}</span>
           </div>
 
@@ -688,7 +701,9 @@ function goTo(route: string) {
     <!-- ④ AI 开发模块 -->
     <section class="model-section">
       <h2 class="section-title">AI 开发</h2>
-      <p class="section-desc">训练、微调、推理、开发机全流程工具链，一站式 AI 工程化</p>
+      <p class="section-desc">
+        训练、微调、推理、开发机全流程工具链，一站式 AI 工程化
+      </p>
 
       <div class="feature-card-list">
         <div

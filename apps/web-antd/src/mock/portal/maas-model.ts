@@ -11,7 +11,7 @@ export interface ModelFile {
   name: string;
   size: string;
   updateDate: string;
-  type: 'model' | 'config' | 'tokenizer' | 'other';
+  type: 'config' | 'model' | 'other' | 'tokenizer';
   commitMessage?: string;
 }
 
@@ -125,7 +125,7 @@ export const MODEL_PRODUCTS: ModelProduct[] = [
     description:
       'Qwen2.5-VL不仅擅长识别常见的物体如花、鸟、鱼和昆虫，而且在分析图像中的文本、图表、图标、图形和布局方面也非常出色',
     updateDate: '2026-06-24',
-    downloads: 12800,
+    downloads: 12_800,
     likes: 342,
     version: 'v1',
     framework: 'PyTorch',
@@ -217,7 +217,7 @@ export const MODEL_PRODUCTS: ModelProduct[] = [
     description:
       'Qwen2.5 是最新的 Qwen 大型语言模型系列。对于 Qwen2.5，我们发布了从 0.5 到 720 亿参数的多个基础语言模型和指令调优语言模型',
     updateDate: '2026-06-24',
-    downloads: 35600,
+    downloads: 35_600,
     likes: 891,
     version: 'v1',
     framework: 'PyTorch',
@@ -381,7 +381,7 @@ export const MODEL_PRODUCTS: ModelProduct[] = [
     description:
       'Qwen3.5-8B是阿里云开发的AI语言模型，属于Qwen系列的中等规模版本。它拥有80亿参数，在语言理解、推理、代码生成和多轮对话等方面表现更优。',
     updateDate: '2026-06-24',
-    downloads: 21000,
+    downloads: 21_000,
     likes: 567,
     version: 'v1',
     framework: 'PyTorch',
@@ -630,7 +630,7 @@ export const MODEL_PRODUCTS: ModelProduct[] = [
     description:
       'Qwen2.5-3B-Instruct 是阿里云开发的轻量级指令微调AI语言模型，拥有30亿参数。它在Qwen2.5系列中平衡了规模与效率，适合对性能和资源消耗有折中要求的应用场景。',
     updateDate: '2026-06-24',
-    downloads: 14500,
+    downloads: 14_500,
     likes: 312,
     version: 'v1',
     framework: 'PyTorch',
@@ -870,7 +870,7 @@ export const MODEL_PRODUCTS: ModelProduct[] = [
     description:
       'deepSeek-r1-distill-qwen-1.5b 是深度求索开发的一款轻量级AI语言模型，拥有15亿参数。它采用知识蒸馏技术，在保持较小模型规模的同时，提升了推理和任务执行效率。',
     updateDate: '2026-06-24',
-    downloads: 26800,
+    downloads: 26_800,
     likes: 723,
     version: 'v1',
     framework: 'PyTorch',
@@ -962,7 +962,7 @@ export const MODEL_PRODUCTS: ModelProduct[] = [
     description:
       'DeepSeek-R1-Distill-Qwen-7B 是深度求索开发的一款轻量级AI语言模型。它采用知识蒸馏技术，基于Qwen-7B的架构进行优化，专注于提升模型的推理效率和任务执行速度。',
     updateDate: '2026-06-24',
-    downloads: 41200,
+    downloads: 41_200,
     likes: 1056,
     version: 'v1',
     framework: 'PyTorch',
@@ -1060,7 +1060,7 @@ export const MODEL_PRODUCTS: ModelProduct[] = [
     description:
       'DeepSeek-V3 是深度求索开发的超大规模MoE语言模型，总参数量达671B，激活参数37B。在代码生成、数学推理、多轮对话等任务上表现卓越。',
     updateDate: '2026-07-01',
-    downloads: 89000,
+    downloads: 89_000,
     likes: 2341,
     version: 'v3',
     framework: 'PyTorch',
@@ -1160,7 +1160,7 @@ export const MODEL_PRODUCTS: ModelProduct[] = [
     description:
       'Meta Llama 3 是Meta开发的最先进的开源语言模型。8B参数版本在同等规模模型中表现最优，支持多种自然语言处理任务。',
     updateDate: '2026-05-10',
-    downloads: 156000,
+    downloads: 156_000,
     likes: 4521,
     version: 'v3',
     framework: 'PyTorch',
@@ -1252,7 +1252,7 @@ export const MODEL_PRODUCTS: ModelProduct[] = [
     description:
       'Meta Llama 3 70B是Meta开发的大规模语言模型，在推理、代码生成和多语言理解方面表现卓越，是开源模型中的标杆。',
     updateDate: '2026-05-10',
-    downloads: 89000,
+    downloads: 89_000,
     likes: 3456,
     version: 'v3',
     framework: 'PyTorch',
@@ -1337,7 +1337,7 @@ export const MODEL_PRODUCTS: ModelProduct[] = [
     description:
       'Llama 3.1 8B Instruct是Meta发布的指令微调模型，支持128K上下文长度，在对话、推理和工具调用方面表现优异。',
     updateDate: '2026-04-15',
-    downloads: 234000,
+    downloads: 234_000,
     likes: 5678,
     version: 'v3.1',
     framework: 'PyTorch',
@@ -1428,7 +1428,7 @@ export const MODEL_PRODUCTS: ModelProduct[] = [
     description:
       'YOLOv8 是Ultralytics开发的最新一代目标检测模型，在速度和精度方面均达到业界领先水平。支持目标检测、实例分割、图像分类等多种视觉任务。',
     updateDate: '2026-05-15',
-    downloads: 89000,
+    downloads: 89_000,
     likes: 2134,
     version: 'v8.2',
     framework: 'PyTorch',
@@ -1520,7 +1520,7 @@ export const MODEL_PRODUCTS: ModelProduct[] = [
     description:
       'Whisper Large V3 是OpenAI开发的自动语音识别模型，支持多语言转录和翻译。在噪声环境下依然保持高精度识别能力。',
     updateDate: '2026-04-20',
-    downloads: 62000,
+    downloads: 62_000,
     likes: 1567,
     version: 'v3',
     framework: 'PyTorch',
@@ -1611,7 +1611,7 @@ export const MODEL_PRODUCTS: ModelProduct[] = [
     description:
       'PaddleOCR-V4 是百度飞桨团队推出的光学字符识别模型，支持中英文等多语种文本检测与识别。在复杂场景下表现优异。',
     updateDate: '2026-03-10',
-    downloads: 124000,
+    downloads: 124_000,
     likes: 3456,
     version: 'v4.0',
     framework: 'PaddlePaddle',
@@ -1702,7 +1702,7 @@ export const MODEL_PRODUCTS: ModelProduct[] = [
     description:
       'ArcFace-R100 是旷视科技推出的人脸识别模型，在LFW、MegaFace等基准测试中达到业界领先精度。支持人脸检测、特征提取与比对。',
     updateDate: '2026-02-28',
-    downloads: 34000,
+    downloads: 34_000,
     likes: 876,
     version: 'v2.1',
     framework: 'PyTorch',
@@ -1785,7 +1785,7 @@ export const MODEL_PRODUCTS: ModelProduct[] = [
     description:
       'VITS 是一种端到端的文本转语音模型，能够直接从文本生成自然流畅的语音。支持多说话人语音合成，音质接近真人水平。',
     updateDate: '2026-01-15',
-    downloads: 28000,
+    downloads: 28_000,
     likes: 645,
     version: 'v1.1',
     framework: 'PyTorch',

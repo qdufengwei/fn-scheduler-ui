@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { BillingRecord } from '#/mock/billing-records';
+
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -16,7 +18,6 @@ import {
 
 import ListPageLayout from '#/components/business/list-page-layout.vue';
 import { MOCK_BILLING_RECORDS } from '#/mock/billing-records';
-import type { BillingRecord } from '#/mock/billing-records';
 import {
   formatGpuHours,
   formatMoney,

@@ -39,7 +39,7 @@ export interface FeeRecordTimeRange {
  *   组件层缓存该结果以驱动统计卡与明细表渲染。
  */
 export interface FeeRecord extends FeeRecordTimeRange {
-  billingStatus: '计费中' | '已结算' | '已停止' | '异常';
+  billingStatus: '已停止' | '已结算' | '异常' | '计费中';
   id: string;
   remark?: string;
   roles: BillingRole[];

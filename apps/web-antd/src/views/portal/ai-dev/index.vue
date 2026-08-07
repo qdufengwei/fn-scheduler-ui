@@ -1,6 +1,7 @@
 <script lang="ts" setup>
-import { Result, Button } from 'ant-design-vue';
 import { useRouter } from 'vue-router';
+
+import { Button, Result } from 'ant-design-vue';
 
 const router = useRouter();
 

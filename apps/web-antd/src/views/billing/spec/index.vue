@@ -1,4 +1,11 @@
 <script setup lang="ts">
+import type {
+  SpecCategory,
+  SpecInfo,
+  SpecMode,
+  SpecPublishStatus,
+} from '#/mock/spec';
+
 import { computed, ref, watch } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
@@ -10,8 +17,8 @@ import {
   Input,
   InputNumber,
   Popconfirm,
-  RadioGroup,
   RadioButton,
+  RadioGroup,
   Select,
   Space,
   Switch,
@@ -22,10 +29,7 @@ import {
 
 import ListPageLayout from '#/components/business/list-page-layout.vue';
 import { GPU_MODEL_OPTIONS, memoryOfGpuModel } from '#/mock/gpu-models';
-import {
-  MOCK_SPECS,
-} from '#/mock/spec';
-import type { SpecCategory, SpecInfo, SpecMode, SpecPublishStatus } from '#/mock/spec';
+import { MOCK_SPECS } from '#/mock/spec';
 import { showNotify, showWarning } from '#/utils/notify';
 
 const rows = ref<SpecInfo[]>([...MOCK_SPECS]);
@@ -99,7 +103,12 @@ const modeTagColor = (mode: SpecMode) => {
 
 // === 表格列 ===
 const columns = [
-  { title: '#', key: 'index', width: 60, customRender: ({ index }: { index: number }) => index + 1 },
+  {
+    title: '#',
+    key: 'index',
+    width: 60,
+    customRender: ({ index }: { index: number }) => index + 1,
+  },
   { title: '规格名称', dataIndex: 'name', key: 'name', width: 180 },
   { title: '规格类型', dataIndex: 'category', key: 'category', width: 90 },
   { title: '算力卡型号', dataIndex: 'gpuModel', key: 'gpuModel', width: 180 },
@@ -186,14 +195,18 @@ const submitSpec = () => {
 
   if (isEdit.value) {
     const idx = rows.value.findIndex((r) => r.id === form.id);
-    if (idx >= 0) rows.value[idx] = { ...form };
+    if (idx !== -1) rows.value[idx] = { ...form };
     showNotify(`规格 ${form.name} 已更新`);
   } else {
-    const nextId = rows.value.reduce((max, r) => Math.max(max, r.id), 0) + 1;
+    let maxId = 0;
+    for (const r of rows.value) {
+      if (r.id > maxId) maxId = r.id;
+    }
+    const nextId = maxId + 1;
     const newSpec: SpecInfo = {
       ...form,
       id: nextId,
-      specCode: `${form.gpuModel.replace(/ /g, '-')}-${form.mode}-${form.gpuCount}-${form.cpu}核-${form.memory}GB`,
+      specCode: `${form.gpuModel.replaceAll(' ', '-')}-${form.mode}-${form.gpuCount}-${form.cpu}核-${form.memory}GB`,
       createTime: new Date().toLocaleString('zh-CN'),
     };
     rows.value = [...rows.value, newSpec];
@@ -206,13 +219,13 @@ const submitSpec = () => {
 const togglePublish = (record: SpecInfo, checked: boolean) => {
   const next: SpecPublishStatus = checked ? '已发布' : '未发布';
   // 取消发布时，若已被产品引用应拦截（原型简化：仅提示）
-  if (!checked) {
-    showNotify(`规格 ${record.name} 已取消发布（若已被产品引用需先解除）`);
-  } else {
+  if (checked) {
     showNotify(`规格 ${record.name} 已发布，可被产品引用`);
+  } else {
+    showNotify(`规格 ${record.name} 已取消发布（若已被产品引用需先解除）`);
   }
   const idx = rows.value.findIndex((r) => r.id === record.id);
-  if (idx >= 0) rows.value[idx] = { ...record, publishStatus: next };
+  if (idx !== -1) rows.value[idx] = { ...record, publishStatus: next };
 };
 
 // === 删除 ===
@@ -315,13 +328,20 @@ const formatCpuMemory = (r: SpecInfo) => `${r.cpu}核 / ${r.memory}GB`;
             size="small"
             @change="(v) => togglePublish(record as SpecInfo, v as boolean)"
           />
-          <Tag :color="publishColor[(record as SpecInfo).publishStatus]" class="ml-2">
+          <Tag
+            :color="publishColor[(record as SpecInfo).publishStatus]"
+            class="ml-2"
+          >
             {{ record.publishStatus }}
           </Tag>
         </template>
         <template v-else-if="column.key === 'action'">
           <Space>
-            <Button type="link" size="small" @click="openEdit(record as SpecInfo)">
+            <Button
+              type="link"
+              size="small"
+              @click="openEdit(record as SpecInfo)"
+            >
               编辑
             </Button>
             <Popconfirm
@@ -354,13 +374,13 @@ const formatCpuMemory = (r: SpecInfo) => `${r.cpu}核 / ${r.memory}GB`;
           <Input v-model:value="specForm.name" placeholder="如 A100单卡容器" />
         </FormItem>
         <FormItem label="模式" required>
-          <Select
-            v-model:value="specForm.mode"
-            :options="modeOptions"
-          />
+          <Select v-model:value="specForm.mode" :options="modeOptions" />
         </FormItem>
         <FormItem v-if="specForm.mode !== '整机'" label="显存">
-          <Input v-model:value="specForm.gpuMemory" placeholder="选型号后自动带出" />
+          <Input
+            v-model:value="specForm.gpuMemory"
+            placeholder="选型号后自动带出"
+          />
         </FormItem>
         <FormItem v-if="specForm.mode === '独享'" label="GPU 卡数" required>
           <InputNumber v-model:value="specForm.gpuCount" :min="1" :max="8" />
@@ -369,7 +389,11 @@ const formatCpuMemory = (r: SpecInfo) => `${r.cpu}核 / ${r.memory}GB`;
           <InputNumber v-model:value="specForm.cpu" :min="1" addon-after="核" />
         </FormItem>
         <FormItem v-if="specForm.mode !== '整机'" label="内存" required>
-          <InputNumber v-model:value="specForm.memory" :min="1" addon-after="GB" />
+          <InputNumber
+            v-model:value="specForm.memory"
+            :min="1"
+            addon-after="GB"
+          />
         </FormItem>
         <FormItem v-if="specForm.mode !== '整机'" label="系统盘">
           <Input v-model:value="specForm.systemDisk" placeholder="如 40GB" />

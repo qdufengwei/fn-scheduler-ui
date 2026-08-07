@@ -1,21 +1,13 @@
 <script setup lang="ts">
+import type { MonthlyBill } from '#/mock/monthly-bill';
+
 import { computed, ref } from 'vue';
 
-import {
-  Button,
-  Drawer,
-  Space,
-  Table,
-  Tag,
-} from 'ant-design-vue';
+import { Button, Drawer, Space, Table, Tag } from 'ant-design-vue';
 
 import ListPageLayout from '#/components/business/list-page-layout.vue';
 import { MOCK_BILLING_RECORDS } from '#/mock/billing-records';
-import {
-  MOCK_MONTHLY_BILLS,
-  feeRecordsOfBill,
-} from '#/mock/monthly-bill';
-import type { MonthlyBill } from '#/mock/monthly-bill';
+import { feeRecordsOfBill, MOCK_MONTHLY_BILLS } from '#/mock/monthly-bill';
 
 const rows = ref<MonthlyBill[]>([...MOCK_MONTHLY_BILLS]);
 
@@ -30,7 +22,12 @@ const columns = [
   { title: '总费用', key: 'totalFee', width: 140 },
   { title: '状态', dataIndex: 'status', key: 'status', width: 100 },
   { title: '明细类型', dataIndex: 'detailType', key: 'detailType', width: 120 },
-  { title: '生成时间', dataIndex: 'generatedAt', key: 'generatedAt', width: 180 },
+  {
+    title: '生成时间',
+    dataIndex: 'generatedAt',
+    key: 'generatedAt',
+    width: 180,
+  },
   { title: '操作', key: 'action', width: 120, fixed: 'right' as const },
 ];
 
@@ -85,13 +82,19 @@ const exportBill = (bill: MonthlyBill) => {
           </span>
         </template>
         <template v-else-if="column.key === 'status'">
-          <Tag :color="statusColor[(record as MonthlyBill).status] ?? 'default'">
+          <Tag
+            :color="statusColor[(record as MonthlyBill).status] ?? 'default'"
+          >
             {{ (record as MonthlyBill).status }}
           </Tag>
         </template>
         <template v-else-if="column.key === 'action'">
           <Space>
-            <Button type="link" size="small" @click="openDetail(record as MonthlyBill)">
+            <Button
+              type="link"
+              size="small"
+              @click="openDetail(record as MonthlyBill)"
+            >
               详情
             </Button>
           </Space>

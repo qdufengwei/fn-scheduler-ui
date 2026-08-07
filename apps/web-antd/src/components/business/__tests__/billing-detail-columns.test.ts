@@ -75,7 +75,7 @@ const TASK_TYPE_COLUMNS: Record<string, string[]> = {
 
 describe('getBillingDetailColumns function', () => {
   const billingContent = existsSync(BILLING_UTILS_PATH)
-    ? readFileSync(BILLING_UTILS_PATH, 'utf-8')
+    ? readFileSync(BILLING_UTILS_PATH, 'utf8')
     : '';
 
   it('billing.ts should exist', () => {
@@ -103,7 +103,7 @@ describe('getBillingDetailColumns function', () => {
 
 describe('admin billing detail - imports getBillingDetailColumns', () => {
   const content = existsSync(ADMIN_BILLING_PATH)
-    ? readFileSync(ADMIN_BILLING_PATH, 'utf-8')
+    ? readFileSync(ADMIN_BILLING_PATH, 'utf8')
     : '';
 
   it('should import getBillingDetailColumns', () => {
@@ -134,7 +134,7 @@ describe('admin billing detail - imports getBillingDetailColumns', () => {
 
 describe('user billing detail - imports getBillingDetailColumns', () => {
   const content = existsSync(USER_BILLING_PATH)
-    ? readFileSync(USER_BILLING_PATH, 'utf-8')
+    ? readFileSync(USER_BILLING_PATH, 'utf8')
     : '';
 
   it('should import getBillingDetailColumns', () => {

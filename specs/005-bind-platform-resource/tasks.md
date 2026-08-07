@@ -26,9 +26,9 @@
 
 **Purpose**: 扩展现有数据模型，为功能实现做准备
 
-- [X] T001 扩展 ProductInfo 接口添加 boundNodeIds 字段在 apps/web-antd/src/mock/product.ts
-- [X] T002 给 MOCK_PRODUCTS 现有 7 条数据补 boundNodeIds: [] 初始值在 apps/web-antd/src/mock/product.ts
-- [X] T003 [P] 新增 nodesByClusterAndModel 辅助函数在 apps/web-antd/src/mock/node.ts
+- [x] T001 扩展 ProductInfo 接口添加 boundNodeIds 字段在 apps/web-antd/src/mock/product.ts
+- [x] T002 给 MOCK_PRODUCTS 现有 7 条数据补 boundNodeIds: [] 初始值在 apps/web-antd/src/mock/product.ts
+- [x] T003 [P] 新增 nodesByClusterAndModel 辅助函数在 apps/web-antd/src/mock/node.ts
 
 ---
 
@@ -38,8 +38,8 @@
 
 **⚠️ CRITICAL**: 此阶段完成后才能进行 Drawer UI 实现
 
-- [X] T004 改造 productStock 函数支持 boundNodeIds 过滤在 apps/web-antd/src/mock/product.ts
-- [X] T005 新增 setProductBoundNodes 变更函数（不可变更新）在 apps/web-antd/src/mock/product.ts
+- [x] T004 改造 productStock 函数支持 boundNodeIds 过滤在 apps/web-antd/src/mock/product.ts
+- [x] T005 新增 setProductBoundNodes 变更函数（不可变更新）在 apps/web-antd/src/mock/product.ts
 
 **Checkpoint**: 数据模型和库存计算改造完成，Drawer 可以开始实现
 
@@ -53,15 +53,15 @@
 
 ### Implementation for User Story 1
 
-- [X] T006 [US1] 新建 BindResourceDrawer.vue 组件骨架在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
-- [X] T007 [US1] 实现 Drawer 顶部产品上下文信息条（产品名称/集群/GPU型号/模式）在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
-- [X] T008 [US1] 实现节点候选列表查询逻辑（调用 nodesByClusterAndModel）在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
-- [X] T009 [US1] 实现节点表格（columns: 节点名称/IP/GPU型号/可用/状态）在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
-- [X] T010 [US1] 实现表格 rowSelection 多选功能在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
-- [X] T011 [US1] 实现保存逻辑（调用 setProductBoundNodes，emit saved）在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
-- [X] T012 [US1] 在 shelf/index.vue 中引入 BindResourceDrawer 组件
-- [X] T013 [US1] 替换 configPlatformResource 占位逻辑为打开 Drawer 在 apps/web-antd/src/views/billing/shelf/index.vue
-- [X] T014 [US1] 实现保存后刷新列表库存显示（handleBindSaved）在 apps/web-antd/src/views/billing/shelf/index.vue
+- [x] T006 [US1] 新建 BindResourceDrawer.vue 组件骨架在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
+- [x] T007 [US1] 实现 Drawer 顶部产品上下文信息条（产品名称/集群/GPU型号/模式）在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
+- [x] T008 [US1] 实现节点候选列表查询逻辑（调用 nodesByClusterAndModel）在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
+- [x] T009 [US1] 实现节点表格（columns: 节点名称/IP/GPU型号/可用/状态）在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
+- [x] T010 [US1] 实现表格 rowSelection 多选功能在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
+- [x] T011 [US1] 实现保存逻辑（调用 setProductBoundNodes，emit saved）在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
+- [x] T012 [US1] 在 shelf/index.vue 中引入 BindResourceDrawer 组件
+- [x] T013 [US1] 替换 configPlatformResource 占位逻辑为打开 Drawer 在 apps/web-antd/src/views/billing/shelf/index.vue
+- [x] T014 [US1] 实现保存后刷新列表库存显示（handleBindSaved）在 apps/web-antd/src/views/billing/shelf/index.vue
 
 **Checkpoint**: User Story 1 完成，可以配置节点并看到库存变化
 
@@ -75,10 +75,10 @@
 
 ### Implementation for User Story 2
 
-- [X] T015 [US2] 添加 Radio.Group 模式切换（"全部匹配节点"/"指定节点子集"）在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
-- [X] T016 [US2] 实现模式切换时表格显示/隐藏逻辑在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
-- [X] T017 [US2] 实现"指定节点子集"但未勾选任何节点时的校验警告在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
-- [X] T018 [US2] 实现打开 Drawer 时根据 boundNodeIds 初始化模式和选中状态在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
+- [x] T015 [US2] 添加 Radio.Group 模式切换（"全部匹配节点"/"指定节点子集"）在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
+- [x] T016 [US2] 实现模式切换时表格显示/隐藏逻辑在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
+- [x] T017 [US2] 实现"指定节点子集"但未勾选任何节点时的校验警告在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
+- [x] T018 [US2] 实现打开 Drawer 时根据 boundNodeIds 初始化模式和选中状态在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
 
 **Checkpoint**: User Story 2 完成，两种模式切换流畅无歧义
 
@@ -88,10 +88,10 @@
 
 **Purpose**: 边界场景处理和代码质量
 
-- [X] T019 实现无匹配节点时的空状态提示在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
-- [X] T020 适配裸金属产品表格列（总GPU/可用列展示调整）在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
-- [X] T021 [P] 运行 oxlint 检查所有改动文件
-- [X] T022 [P] 运行 typecheck 确认类型正确
+- [x] T019 实现无匹配节点时的空状态提示在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
+- [x] T020 适配裸金属产品表格列（总GPU/可用列展示调整）在 apps/web-antd/src/views/billing/shelf/BindResourceDrawer.vue
+- [x] T021 [P] 运行 oxlint 检查所有改动文件
+- [x] T022 [P] 运行 typecheck 确认类型正确
 
 ---
 

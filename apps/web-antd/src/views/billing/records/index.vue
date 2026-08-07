@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { BillingRecord } from '#/mock/billing-records';
+
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -18,7 +20,6 @@ import {
 
 import ListPageLayout from '#/components/business/list-page-layout.vue';
 import { MOCK_BILLING_RECORDS } from '#/mock/billing-records';
-import type { BillingRecord } from '#/mock/billing-records';
 import {
   formatGpuHours,
   formatMoney,
@@ -47,12 +48,12 @@ const statusOptions = ['排队中', '运行中', '已完成', '已停止', '异�
     value,
   }),
 );
-const tenantOptions = Array.from(
-  new Set(MOCK_BILLING_RECORDS.map((item) => item.tenant)),
-).map((value) => ({ label: value, value }));
-const specOptions = Array.from(
-  new Set(MOCK_BILLING_RECORDS.map((item) => item.resourceSpec)),
-).map((value) => ({ label: value, value }));
+const tenantOptions = [
+  ...new Set(MOCK_BILLING_RECORDS.map((item) => item.tenant)),
+].map((value) => ({ label: value, value }));
+const specOptions = [
+  ...new Set(MOCK_BILLING_RECORDS.map((item) => item.resourceSpec)),
+].map((value) => ({ label: value, value }));
 
 const filteredRows = computed(() => {
   return MOCK_BILLING_RECORDS.filter((item) => {

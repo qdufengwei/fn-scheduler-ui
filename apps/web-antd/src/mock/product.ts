@@ -13,17 +13,18 @@
  */
 
 import type { ClusterInfo } from '#/mock/cluster';
-import { clusterById } from '#/mock/cluster';
 import type { NodeInfo } from '#/mock/node';
-import { MOCK_NODES } from '#/mock/node';
 import type { SpecInfo } from '#/mock/spec';
+
+import { clusterById } from '#/mock/cluster';
+import { MOCK_NODES } from '#/mock/node';
 import { MOCK_SPECS } from '#/mock/spec';
 
 /** 产品的上架生命周期状态：由「是否填过价」与「上架开关」组合得出，不单独存储 */
-export type ProductLifecycle = '草稿' | '已上架' | '已停用';
+export type ProductLifecycle = '已上架' | '已停用' | '草稿';
 
 /** 计费模式 */
-export type BillingMode = '按量' | '包月' | '包年';
+export type BillingMode = '包年' | '包月' | '按量';
 
 export interface ProductPrice {
   /** 按量价格（¥/时），整机规格无按量价 */
@@ -77,7 +78,7 @@ export const MOCK_PRODUCTS: ProductInfo[] = [
     quota: 0,
     onShelf: true,
     priced: true,
-    price: { hourly: 6, monthly: 4320, yearly: 51840, discountEnabled: false },
+    price: { hourly: 6, monthly: 4320, yearly: 51_840, discountEnabled: false },
     preorderEnabled: false,
     createTime: '2026-07-15 11:00:00',
     boundNodeIds: [],
@@ -91,7 +92,7 @@ export const MOCK_PRODUCTS: ProductInfo[] = [
     quota: 0,
     onShelf: true,
     priced: true,
-    price: { hourly: 6, monthly: 4320, yearly: 51840, discountEnabled: false },
+    price: { hourly: 6, monthly: 4320, yearly: 51_840, discountEnabled: false },
     preorderEnabled: false,
     createTime: '2026-07-15 11:10:00',
     boundNodeIds: [],
@@ -105,7 +106,12 @@ export const MOCK_PRODUCTS: ProductInfo[] = [
     quota: 0,
     onShelf: true,
     priced: true,
-    price: { hourly: 4.98, monthly: 3585.6, yearly: 43027.2, discountEnabled: false },
+    price: {
+      hourly: 4.98,
+      monthly: 3585.6,
+      yearly: 43_027.2,
+      discountEnabled: false,
+    },
     preorderEnabled: false,
     createTime: '2026-07-25 17:00:00',
     boundNodeIds: [],
@@ -119,7 +125,14 @@ export const MOCK_PRODUCTS: ProductInfo[] = [
     quota: 10,
     onShelf: true,
     priced: true,
-    price: { hourly: 24, monthly: 17280, yearly: 207360, discountEnabled: true, monthlyDiscount: 0.1, yearlyDiscount: 0.15 },
+    price: {
+      hourly: 24,
+      monthly: 17_280,
+      yearly: 207_360,
+      discountEnabled: true,
+      monthlyDiscount: 0.1,
+      yearlyDiscount: 0.15,
+    },
     preorderEnabled: true,
     createTime: '2026-07-15 11:20:00',
     boundNodeIds: [],
@@ -133,7 +146,7 @@ export const MOCK_PRODUCTS: ProductInfo[] = [
     quota: 0,
     onShelf: true,
     priced: true,
-    price: { monthly: 41999, yearly: 419990, discountEnabled: false },
+    price: { monthly: 41_999, yearly: 419_990, discountEnabled: false },
     preorderEnabled: false,
     createTime: '2026-07-20 15:00:00',
     boundNodeIds: [],
@@ -147,7 +160,7 @@ export const MOCK_PRODUCTS: ProductInfo[] = [
     quota: 0,
     onShelf: false,
     priced: true,
-    price: { monthly: 28800, yearly: 288000, discountEnabled: false },
+    price: { monthly: 28_800, yearly: 288_000, discountEnabled: false },
     preorderEnabled: false,
     createTime: '2026-07-22 12:00:00',
     boundNodeIds: [],
@@ -201,15 +214,15 @@ export function productStock(p: ProductInfo, nodes: NodeInfo[] = MOCK_NODES) {
 
   // 若产品配置了关联节点子集，只在这些节点里算
   if (p.boundNodeIds.length > 0) {
-    candidateNodes = candidateNodes.filter((n) => p.boundNodeIds.includes(n.id));
+    candidateNodes = candidateNodes.filter((n) =>
+      p.boundNodeIds.includes(n.id),
+    );
   }
 
   if (spec.mode === '整机') {
     // 裸金属：同型号裸金属节点，每台库存 0 或 1
     const matched = candidateNodes.filter(
-      (n) =>
-        n.resourceType === '裸金属' &&
-        n.gpuModel === spec.gpuModel,
+      (n) => n.resourceType === '裸金属' && n.gpuModel === spec.gpuModel,
     );
     const total = matched.length;
     const sold = matched.filter((n) => n.allocationType !== '未出售').length;
@@ -221,9 +234,7 @@ export function productStock(p: ProductInfo, nodes: NodeInfo[] = MOCK_NODES) {
 
   // 容器（独享/共享）：按节点剩余可用卡数 ÷ 规格卡数，向下取整后求和
   const matched = candidateNodes.filter(
-    (n) =>
-      n.resourceType === '容器' &&
-      n.gpuModel === spec.gpuModel,
+    (n) => n.resourceType === '容器' && n.gpuModel === spec.gpuModel,
   );
   let total = 0;
   let available = 0;
@@ -239,7 +250,9 @@ export function productStock(p: ProductInfo, nodes: NodeInfo[] = MOCK_NODES) {
 }
 
 /** 市场可见的产品：规格已发布 + 产品已上架 + 已定价 + 集群内匹配到可用节点（+集群在线/配额未售罄 影响展示） */
-export function marketVisibleProducts(nodes: NodeInfo[] = MOCK_NODES): ProductInfo[] {
+export function marketVisibleProducts(
+  nodes: NodeInfo[] = MOCK_NODES,
+): ProductInfo[] {
   return MOCK_PRODUCTS.filter((p) => {
     const spec = specOf(p);
     const cluster = clusterOf(p);

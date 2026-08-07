@@ -9,18 +9,19 @@
  */
 
 import type { NodeInfo } from '#/mock/node';
-import { MOCK_NODES } from '#/mock/node';
+import type { ProductInfo } from '#/mock/product';
+
 import { driverVersionOfKey } from '#/mock/gpu-models';
+import { MOCK_NODES } from '#/mock/node';
 import {
+  clusterOf,
   marketVisibleProducts,
   productStock,
   specOf,
-  clusterOf,
 } from '#/mock/product';
-import type { ProductInfo } from '#/mock/product';
 
 /** 计费模式 */
-export type BillingMode = '按量' | '包月' | '包年';
+export type BillingMode = '包年' | '包月' | '按量';
 
 /** 卡片展示状态：可购 / 售罄（库存或配额耗尽）/ 集群离线（FR-027） */
 export type CardDisplayState = '可购' | '售罄' | '集群离线';
@@ -46,7 +47,7 @@ export interface ContainerProductCard {
   memory: number;
   systemDisk: string;
   dataDisk: string;
-  mode: '独享' | '共享';
+  mode: '共享' | '独享';
   // —— 产品字段 ——
   billingModes: BillingMode[];
   hourlyPrice: number;
@@ -119,11 +120,14 @@ export function buildContainerProducts(
     const stock = productStock(p, nodes);
     // T067/FR-027：售罄不隐藏，置灰标记展示；集群离线单独标记
     const clusterOffline = cluster.status === '离线';
-    const displayState: CardDisplayState = clusterOffline
-      ? '集群离线'
-      : stock.available <= 0
-        ? '售罄'
-        : '可购';
+    let displayState: CardDisplayState;
+    if (clusterOffline) {
+      displayState = '集群离线';
+    } else if (stock.available <= 0) {
+      displayState = '售罄';
+    } else {
+      displayState = '可购';
+    }
 
     // 取该集群内一台匹配节点作展示来源（驱动版本/互连）
     const matchedNode = nodes.find(
@@ -187,11 +191,14 @@ export function buildBareMetalProducts(
         node.allocationType === '整机分配' ||
         node.allocationType === '整机购买';
       const clusterOffline = cluster.status === '离线';
-      const displayState: CardDisplayState = clusterOffline
-        ? '集群离线'
-        : isOccupied
-          ? '售罄'
-          : '可购';
+      let displayState: CardDisplayState;
+      if (clusterOffline) {
+        displayState = '集群离线';
+      } else if (isOccupied) {
+        displayState = '售罄';
+      } else {
+        displayState = '可购';
+      }
       cards.push({
         id: `${p.productCode}@node${node.id}`,
         productCode: p.productCode,
@@ -239,7 +246,7 @@ export function buildContainerFilterOptions(
     billingModes: ['按量', '包月', '包年'] as BillingMode[],
     clusters,
     gpuModels,
-    modes: modes as Array<'独享' | '共享'>,
+    modes: modes as Array<'共享' | '独享'>,
     gpuCounts,
   };
 }

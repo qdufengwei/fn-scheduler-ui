@@ -1,11 +1,17 @@
 <script setup lang="ts">
+import type { ProductInfo, ProductLifecycle } from '#/mock/product';
+
 import { computed, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 
 import {
   Button,
+  Form,
+  FormItem,
   Input,
+  InputNumber,
+  Modal,
   Popconfirm,
   Select,
   Space,
@@ -13,21 +19,16 @@ import {
   Table,
   Tag,
   Tooltip,
-  InputNumber,
-  Modal,
-  Form,
-  FormItem,
 } from 'ant-design-vue';
 
 import ListPageLayout from '#/components/business/list-page-layout.vue';
 import {
-  MOCK_PRODUCTS,
   clusterOf,
   lifecycle,
+  MOCK_PRODUCTS,
   productStock,
   specOf,
 } from '#/mock/product';
-import type { ProductInfo, ProductLifecycle } from '#/mock/product';
 import { showNotify, showWarning } from '#/utils/notify';
 
 const rows = ref<ProductInfo[]>([...MOCK_PRODUCTS]);
@@ -45,9 +46,9 @@ const statusOptions = [
 ];
 
 const lifecycleColor: Record<ProductLifecycle, string> = {
-  '草稿': 'default',
-  '已上架': 'success',
-  '已停用': 'warning',
+  草稿: 'default',
+  已上架: 'success',
+  已停用: 'warning',
 };
 
 const filteredRows = computed(() => {
@@ -74,7 +75,12 @@ const stockText = (p: ProductInfo) => {
 
 // === 表格列 ===
 const columns = [
-  { title: '产品编码', dataIndex: 'productCode', key: 'productCode', width: 200 },
+  {
+    title: '产品编码',
+    dataIndex: 'productCode',
+    key: 'productCode',
+    width: 200,
+  },
   { title: '产品名称', key: 'name', width: 180 },
   { title: '所属集群', key: 'cluster', width: 120 },
   { title: '集群状态', key: 'clusterStatus', width: 100 },
@@ -95,19 +101,21 @@ const toggleOnShelf = (record: ProductInfo, checked: boolean) => {
     return;
   }
   const idx = rows.value.findIndex((r) => r.productCode === record.productCode);
-  if (idx >= 0) rows.value[idx] = { ...record, onShelf: true };
+  if (idx !== -1) rows.value[idx] = { ...record, onShelf: true };
   showNotify(`产品 ${record.name} 已上架`);
 };
 
 const confirmOffShelf = (record: ProductInfo) => {
   const idx = rows.value.findIndex((r) => r.productCode === record.productCode);
-  if (idx >= 0) rows.value[idx] = { ...record, onShelf: false };
+  if (idx !== -1) rows.value[idx] = { ...record, onShelf: false };
   showNotify(`产品 ${record.name} 已停用（价格保留）`);
 };
 
 // === 价格配置 Drawer ===
-const priceForm = ref<ProductInfo | null>(null);
-const priceRows = ref<Array<{ billingMode: string; price: number; unit: string }>>([]);
+const priceForm = ref<null | ProductInfo>(null);
+const priceRows = ref<
+  Array<{ billingMode: string; price: number; unit: string }>
+>([]);
 
 const [PriceConfigDrawer, priceDrawerApi] = useVbenDrawer({
   title: '价格配置',
@@ -122,13 +130,25 @@ const openPriceConfig = (record: ProductInfo) => {
   const isWhole = spec?.mode === '整机';
   priceRows.value = [];
   if (!isWhole && record.price.hourly !== undefined) {
-    priceRows.value.push({ billingMode: '按量', price: record.price.hourly, unit: '元/小时' });
+    priceRows.value.push({
+      billingMode: '按量',
+      price: record.price.hourly,
+      unit: '元/小时',
+    });
   }
   if (record.price.monthly !== undefined) {
-    priceRows.value.push({ billingMode: isWhole ? '包月' : '包月', price: record.price.monthly, unit: '元/月' });
+    priceRows.value.push({
+      billingMode: isWhole ? '包月' : '包月',
+      price: record.price.monthly,
+      unit: '元/月',
+    });
   }
   if (record.price.yearly !== undefined) {
-    priceRows.value.push({ billingMode: '包年', price: record.price.yearly, unit: '元/年' });
+    priceRows.value.push({
+      billingMode: '包年',
+      price: record.price.yearly,
+      unit: '元/年',
+    });
   }
   if (priceRows.value.length === 0) {
     priceRows.value.push({ billingMode: '按量', price: 0, unit: '元/小时' });
@@ -155,7 +175,7 @@ const savePriceConfig = () => {
     if (row.billingMode === '包年') price.yearly = row.price;
   }
   const idx = rows.value.findIndex((r) => r.productCode === form.productCode);
-  if (idx >= 0) {
+  if (idx !== -1) {
     const current = rows.value[idx];
     if (!current) return;
     const priced = priceRows.value.some((r) => r.price > 0);
@@ -167,8 +187,11 @@ const savePriceConfig = () => {
 
 // === 编辑名称 ===
 const editNameModalOpen = ref(false);
-const editNameForm = ref<{ productCode: string; name: string }>({ productCode: '', name: '' });
-const editNameRecord = ref<ProductInfo | null>(null);
+const editNameForm = ref<{ name: string; productCode: string }>({
+  productCode: '',
+  name: '',
+});
+const editNameRecord = ref<null | ProductInfo>(null);
 
 const openEditName = (record: ProductInfo) => {
   editNameRecord.value = record;
@@ -180,7 +203,7 @@ const saveEditName = () => {
   const record = editNameRecord.value;
   if (!record) return;
   const idx = rows.value.findIndex((r) => r.productCode === record.productCode);
-  if (idx >= 0) {
+  if (idx !== -1) {
     const current = rows.value[idx];
     if (!current) return;
     rows.value[idx] = { ...current, name: editNameForm.value.name };
@@ -226,7 +249,13 @@ const saveEditName = () => {
           {{ clusterOf(record as ProductInfo)?.name ?? '-' }}
         </template>
         <template v-else-if="column.key === 'clusterStatus'">
-          <Tag :color="clusterOf(record as ProductInfo)?.status === '在线' ? 'success' : 'default'">
+          <Tag
+            :color="
+              clusterOf(record as ProductInfo)?.status === '在线'
+                ? 'success'
+                : 'default'
+            "
+          >
             {{ clusterOf(record as ProductInfo)?.status ?? '-' }}
           </Tag>
         </template>
@@ -249,7 +278,9 @@ const saveEditName = () => {
               v-else-if="record.priced && !record.onShelf"
               :checked="false"
               size="small"
-              @change="(v) => toggleOnShelf(record as ProductInfo, v as boolean)"
+              @change="
+                (v) => toggleOnShelf(record as ProductInfo, v as boolean)
+              "
             />
             <Tooltip v-else title="请先在编辑中填写价格再上架">
               <Switch :checked="false" size="small" disabled />
@@ -264,10 +295,18 @@ const saveEditName = () => {
         </template>
         <template v-else-if="column.key === 'action'">
           <Space>
-            <Button type="link" size="small" @click="openEditName(record as ProductInfo)">
+            <Button
+              type="link"
+              size="small"
+              @click="openEditName(record as ProductInfo)"
+            >
               编辑名称
             </Button>
-            <Button type="link" size="small" @click="openPriceConfig(record as ProductInfo)">
+            <Button
+              type="link"
+              size="small"
+              @click="openPriceConfig(record as ProductInfo)"
+            >
               价格配置
             </Button>
           </Space>
@@ -310,7 +349,12 @@ const saveEditName = () => {
         </template>
         <template v-else-if="column.key === 'unit'">{{ record.unit }}</template>
         <template v-else-if="column.key === 'op'">
-          <Button type="link" size="small" danger @click="removePriceRow(index)">
+          <Button
+            type="link"
+            size="small"
+            danger
+            @click="removePriceRow(index)"
+          >
             删除
           </Button>
         </template>

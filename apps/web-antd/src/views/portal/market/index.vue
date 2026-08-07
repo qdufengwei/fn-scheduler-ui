@@ -1,39 +1,41 @@
 <script lang="ts" setup>
-import { ref, computed, watch } from 'vue';
+import type { OrderInfo, PurchaseAllocationType } from '#/mock/order';
+import type {
+  BareMetalProductCard,
+  ContainerProductCard,
+} from '#/mock/portal/market';
+import type { UserResourceInfo } from '#/mock/user-resource';
 
-import {
-  Tabs,
-  Checkbox,
-  Button,
-  Tag,
-  Pagination,
-  Drawer,
-  Radio,
-  InputNumber,
-  Divider,
-  message,
-  Popconfirm,
-} from 'ant-design-vue';
-import { createIconifyIcon } from '@vben/icons';
+import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
-import { MOCK_NODES } from '#/mock/node';
-import { MOCK_SPECS } from '#/mock/spec';
-import { MOCK_ORDERS } from '#/mock/order';
-import type { OrderInfo, PurchaseAllocationType } from '#/mock/order';
+import { createIconifyIcon } from '@vben/icons';
+
+import {
+  Button,
+  Checkbox,
+  Divider,
+  Drawer,
+  InputNumber,
+  message,
+  Pagination,
+  Popconfirm,
+  Radio,
+  Tabs,
+  Tag,
+} from 'ant-design-vue';
+
 import { clusterByName } from '#/mock/cluster';
+import { MOCK_NODES } from '#/mock/node';
+import { MOCK_ORDERS } from '#/mock/order';
 import {
-  pushUserResource,
-  genResourceId,
-} from '#/mock/user-resource';
-import type { UserResourceInfo } from '#/mock/user-resource';
-import {
-  buildContainerProducts,
+  buildBareMetalFilterOptions,
   buildBareMetalProducts,
   buildContainerFilterOptions,
-  buildBareMetalFilterOptions,
+  buildContainerProducts,
 } from '#/mock/portal/market';
-import type { ContainerProductCard, BareMetalProductCard } from '#/mock/portal/market';
+import { MOCK_SPECS } from '#/mock/spec';
+import { genResourceId, pushUserResource } from '#/mock/user-resource';
 const IconMemory = createIconifyIcon('lucide:memory-stick');
 const IconDisk = createIconifyIcon('lucide:hard-drive');
 const IconDriver = createIconifyIcon('lucide:settings-2');
@@ -67,7 +69,7 @@ const bareMetalFilterOptions = computed(() =>
 );
 
 // === Tab 状态 ===
-const activeTab = ref<'container' | 'bare-metal'>('container');
+const activeTab = ref<'bare-metal' | 'container'>('container');
 
 // 监听路由 query 参数切换 Tab（支持导航菜单跳转）
 watch(
@@ -169,9 +171,11 @@ const pagedBareMetalProducts = computed(() => {
 
 // === 详情抽屉 ===
 const drawerOpen = ref(false);
-const selectedProduct = ref<ContainerProductCard | BareMetalProductCard | null>(null);
-const selectedProductKind = ref<'container' | 'bare-metal'>('container');
-const selectedBillingMode = ref<'按量' | '包月' | '包年'>('按量');
+const selectedProduct = ref<BareMetalProductCard | ContainerProductCard | null>(
+  null,
+);
+const selectedProductKind = ref<'bare-metal' | 'container'>('container');
+const selectedBillingMode = ref<'包年' | '包月' | '按量'>('按量');
 const purchaseSetCount = ref(1);
 
 function openContainerDetail(product: ContainerProductCard) {
@@ -203,7 +207,9 @@ const currentGpuCount = computed(() => {
 });
 
 // 容器：购买总卡数 = 规格卡数 × 套数
-const totalGpuCount = computed(() => currentGpuCount.value * purchaseSetCount.value);
+const totalGpuCount = computed(
+  () => currentGpuCount.value * purchaseSetCount.value,
+);
 
 const productInfoRows = computed(() => {
   const p = selectedProduct.value;
@@ -309,11 +315,11 @@ function genOrderId(): string {
       minute: '2-digit',
       second: '2-digit',
     })
-    .replace(/[/\-: ]/g, '');
+    .replaceAll(/[/\-: ]/g, '');
   return `ORD-${ts}`;
 }
 
-function expireTimeFor(mode: '按量' | '包月' | '包年'): string {
+function expireTimeFor(mode: '包年' | '包月' | '按量'): string {
   if (mode === '按量') return '-';
   const now = new Date();
   if (mode === '包月') now.setMonth(now.getMonth() + 1);
@@ -334,19 +340,21 @@ function confirmPurchase() {
     const allocationType: PurchaseAllocationType =
       spec.mode === '共享' ? 'vGPU购买' : '弹性购买';
     // 在该区域找到匹配节点，按套数扣减 allocatedGpu（每套扣 spec.gpuCount 张卡）
-    const matchedNodes = nodes.value.filter(
-      (n) =>
-        n.resourceType === '容器' &&
-        n.status === '就绪' &&
-        n.isOnline &&
-        n.allocationType !== '整机分配' &&
-        n.allocationType !== '整机购买',
+    const matchedNodes = new Set(
+      nodes.value.filter(
+        (n) =>
+          n.resourceType === '容器' &&
+          n.status === '就绪' &&
+          n.isOnline &&
+          n.allocationType !== '整机分配' &&
+          n.allocationType !== '整机购买',
+      ),
     );
     const cardPerSet = spec.gpuCount;
     const nodeIds: number[] = [];
     let remainingSets = sets;
     const updatedNodes = nodes.value.map((n) => {
-      if (!matchedNodes.includes(n) || remainingSets <= 0) return n;
+      if (!matchedNodes.has(n) || remainingSets <= 0) return n;
       const canTake = Math.floor(
         Math.max(0, n.totalGpu - n.allocatedGpu) / cardPerSet,
       );
@@ -501,7 +509,7 @@ function isBareMetalAllChecked(
 <template>
   <div class="market-page bg-[#f5f7fa] px-6 py-5">
     <!-- 类型 Tab -->
-    <Tabs v-model:activeKey="activeTab" class="market-tabs mb-4">
+    <Tabs v-model:active-key="activeTab" class="market-tabs mb-4">
       <Tabs.TabPane key="container" tab="容器" />
       <Tabs.TabPane key="bare-metal" tab="裸金属" />
     </Tabs>
@@ -528,15 +536,17 @@ function isBareMetalAllChecked(
                   e,
                 )
             "
-            >全选</Checkbox
           >
+            全选
+          </Checkbox>
           <Checkbox.Group v-model:value="containerFilters.billingModes">
             <Checkbox
               v-for="item in containerFilterOptions.billingModes"
               :key="item"
               :value="item"
-              >{{ item }}</Checkbox
             >
+              {{ item }}
+            </Checkbox>
           </Checkbox.Group>
         </div>
 
@@ -555,15 +565,17 @@ function isBareMetalAllChecked(
                   e,
                 )
             "
-            >全选</Checkbox
           >
+            全选
+          </Checkbox>
           <Checkbox.Group v-model:value="containerFilters.clusters">
             <Checkbox
               v-for="item in containerFilterOptions.clusters"
               :key="item"
               :value="item"
-              >{{ item }}</Checkbox
             >
+              {{ item }}
+            </Checkbox>
           </Checkbox.Group>
         </div>
 
@@ -585,15 +597,17 @@ function isBareMetalAllChecked(
                   e,
                 )
             "
-            >全选</Checkbox
           >
+            全选
+          </Checkbox>
           <Checkbox.Group v-model:value="containerFilters.gpuModels">
             <Checkbox
               v-for="item in containerFilterOptions.gpuModels"
               :key="item"
               :value="item"
-              >{{ item }}</Checkbox
             >
+              {{ item }}
+            </Checkbox>
           </Checkbox.Group>
         </div>
 
@@ -612,15 +626,17 @@ function isBareMetalAllChecked(
                   e,
                 )
             "
-            >全选</Checkbox
           >
+            全选
+          </Checkbox>
           <Checkbox.Group v-model:value="containerFilters.modes">
             <Checkbox
               v-for="item in containerFilterOptions.modes"
               :key="item"
               :value="item"
-              >{{ item }}</Checkbox
             >
+              {{ item }}
+            </Checkbox>
           </Checkbox.Group>
         </div>
 
@@ -642,15 +658,17 @@ function isBareMetalAllChecked(
                   e,
                 )
             "
-            >全选</Checkbox
           >
+            全选
+          </Checkbox>
           <Checkbox.Group v-model:value="containerFilters.gpuCounts">
             <Checkbox
               v-for="item in containerFilterOptions.gpuCounts"
               :key="item"
               :value="item"
-              >{{ item }}</Checkbox
             >
+              {{ item }}
+            </Checkbox>
           </Checkbox.Group>
         </div>
       </div>
@@ -673,16 +691,16 @@ function isBareMetalAllChecked(
             <IconGpu class="card-title-icon" /> {{ product.productName }}
           </h3>
           <div class="card-tags">
-            <Tag color="blue"
-              ><IconMapPin class="tag-icon" />{{ product.cluster }}</Tag
-            >
+            <Tag color="blue">
+              <IconMapPin class="tag-icon" />{{ product.cluster }}
+            </Tag>
             <Tag><IconLink class="tag-icon" />{{ product.interconnect }}</Tag>
-            <Tag v-if="product.displayState === '售罄'" color="warning"
-              >已售罄</Tag
-            >
-            <Tag v-if="product.displayState === '集群离线'" color="error"
-              >集群离线</Tag
-            >
+            <Tag v-if="product.displayState === '售罄'" color="warning">
+              已售罄
+            </Tag>
+            <Tag v-if="product.displayState === '集群离线'" color="error">
+              集群离线
+            </Tag>
           </div>
           <div class="card-price">
             <span class="price-symbol">¥</span>
@@ -760,7 +778,7 @@ function isBareMetalAllChecked(
       <div v-if="filteredContainerProducts.length > 0" class="pagination-wrap">
         <Pagination
           v-model:current="containerPage"
-          v-model:pageSize="containerPageSize"
+          v-model:page-size="containerPageSize"
           :total="filteredContainerProducts.length"
           show-quick-jumper
           show-size-changer
@@ -792,15 +810,17 @@ function isBareMetalAllChecked(
                   e,
                 )
             "
-            >全选</Checkbox
           >
+            全选
+          </Checkbox>
           <Checkbox.Group v-model:value="bareMetalFilters.billingModes">
             <Checkbox
               v-for="item in bareMetalFilterOptions.billingModes"
               :key="item"
               :value="item"
-              >{{ item }}</Checkbox
             >
+              {{ item }}
+            </Checkbox>
           </Checkbox.Group>
         </div>
 
@@ -819,15 +839,17 @@ function isBareMetalAllChecked(
                   e,
                 )
             "
-            >全选</Checkbox
           >
+            全选
+          </Checkbox>
           <Checkbox.Group v-model:value="bareMetalFilters.clusters">
             <Checkbox
               v-for="item in bareMetalFilterOptions.clusters"
               :key="item"
               :value="item"
-              >{{ item }}</Checkbox
             >
+              {{ item }}
+            </Checkbox>
           </Checkbox.Group>
         </div>
 
@@ -849,15 +871,17 @@ function isBareMetalAllChecked(
                   e,
                 )
             "
-            >全选</Checkbox
           >
+            全选
+          </Checkbox>
           <Checkbox.Group v-model:value="bareMetalFilters.gpuModels">
             <Checkbox
               v-for="item in bareMetalFilterOptions.gpuModels"
               :key="item"
               :value="item"
-              >{{ item }}</Checkbox
             >
+              {{ item }}
+            </Checkbox>
           </Checkbox.Group>
         </div>
 
@@ -879,15 +903,17 @@ function isBareMetalAllChecked(
                   e,
                 )
             "
-            >全选</Checkbox
           >
+            全选
+          </Checkbox>
           <Checkbox.Group v-model:value="bareMetalFilters.gpuCounts">
             <Checkbox
               v-for="item in bareMetalFilterOptions.gpuCounts"
               :key="item"
               :value="item"
-              >{{ item }}</Checkbox
             >
+              {{ item }}
+            </Checkbox>
           </Checkbox.Group>
         </div>
 
@@ -909,15 +935,17 @@ function isBareMetalAllChecked(
                   e,
                 )
             "
-            >全选</Checkbox
           >
+            全选
+          </Checkbox>
           <Checkbox.Group v-model:value="bareMetalFilters.cpuModels">
             <Checkbox
               v-for="item in bareMetalFilterOptions.cpuModels"
               :key="item"
               :value="item"
-              >{{ item }}</Checkbox
             >
+              {{ item }}
+            </Checkbox>
           </Checkbox.Group>
         </div>
 
@@ -939,15 +967,17 @@ function isBareMetalAllChecked(
                   e,
                 )
             "
-            >全选</Checkbox
           >
+            全选
+          </Checkbox>
           <Checkbox.Group v-model:value="bareMetalFilters.interconnectTypes">
             <Checkbox
               v-for="item in bareMetalFilterOptions.interconnectTypes"
               :key="item"
               :value="item"
-              >{{ item }}</Checkbox
             >
+              {{ item }}
+            </Checkbox>
           </Checkbox.Group>
         </div>
       </div>
@@ -969,17 +999,15 @@ function isBareMetalAllChecked(
               </h3>
             </div>
             <div class="card-tags">
-              <Tag color="blue"
-                ><IconMapPin class="tag-icon" />{{ product.cluster }}</Tag
-              >
-              <Tag
-                ><IconRent class="tag-icon" />可租至：{{
-                  product.rentableUntil
-                }}</Tag
-              >
-              <Tag v-if="product.displayState === '集群离线'" color="error"
-                >集群离线</Tag
-              >
+              <Tag color="blue">
+                <IconMapPin class="tag-icon" />{{ product.cluster }}
+              </Tag>
+              <Tag>
+                <IconRent class="tag-icon" />可租至：{{ product.rentableUntil }}
+              </Tag>
+              <Tag v-if="product.displayState === '集群离线'" color="error">
+                集群离线
+              </Tag>
             </div>
           </div>
 
@@ -1066,7 +1094,7 @@ function isBareMetalAllChecked(
       <div v-if="filteredBareMetalProducts.length > 0" class="pagination-wrap">
         <Pagination
           v-model:current="bareMetalPage"
-          v-model:pageSize="bareMetalPageSize"
+          v-model:page-size="bareMetalPageSize"
           :total="filteredBareMetalProducts.length"
           show-quick-jumper
           show-size-changer

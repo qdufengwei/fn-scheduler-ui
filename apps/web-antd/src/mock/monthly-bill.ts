@@ -15,7 +15,7 @@
 import { MOCK_BILLING_RECORDS } from '#/mock/billing-records';
 
 /** 月结账单状态：当月累计未出账 / 次月1号出账后已出账 */
-export type MonthlyBillStatus = '未出账' | '已出账';
+export type MonthlyBillStatus = '已出账' | '未出账';
 
 /** 明细类型：算力卡时（token 平台为 token 用量），各平台明细各自独立，只外层兼容 */
 export type BillDetailType = '算力卡时';
@@ -46,7 +46,7 @@ export interface MonthlyBill {
  * 简化：按 billingRecord.startTime 的年月分组求和。
  */
 function buildBillsFromRecords(): MonthlyBill[] {
-  const map = new Map<string, { sum: number; start: string; end: string }>();
+  const map = new Map<string, { end: string; start: string; sum: number }>();
   for (const r of MOCK_BILLING_RECORDS) {
     const ym = r.startTime.slice(0, 7); // 2026-07
     const cur = map.get(ym) ?? { sum: 0, start: '', end: '' };
@@ -80,7 +80,9 @@ export const MOCK_MONTHLY_BILLS: MonthlyBill[] = buildBillsFromRecords();
 
 /** 按账期取该月逐笔费用记录（月结账单详情明细） */
 export function feeRecordsOfBill(periodLabel: string) {
-  return MOCK_BILLING_RECORDS.filter((r) => r.startTime.slice(0, 7) === periodLabel);
+  return MOCK_BILLING_RECORDS.filter(
+    (r) => r.startTime.slice(0, 7) === periodLabel,
+  );
 }
 
 /** 按账单号查账单 */

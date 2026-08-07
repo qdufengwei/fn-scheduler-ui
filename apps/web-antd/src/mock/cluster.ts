@@ -24,9 +24,19 @@ export interface ClusterInfo {
 
 export const MOCK_CLUSTERS: ClusterInfo[] = [
   { id: 1, name: '智算集群-A', status: '在线', remark: 'A100 容器+裸金属' },
-  { id: 2, name: '智算集群-B', status: '在线', remark: 'A100/A800 容器+裸金属' },
+  {
+    id: 2,
+    name: '智算集群-B',
+    status: '在线',
+    remark: 'A100/A800 容器+裸金属',
+  },
   { id: 3, name: '高性能集群-B', status: '在线', remark: 'H100 裸金属' },
-  { id: 4, name: '高性能集群-C', status: '离线', remark: 'H200 裸金属（维护中）' },
+  {
+    id: 4,
+    name: '高性能集群-C',
+    status: '离线',
+    remark: 'H200 裸金属（维护中）',
+  },
   { id: 5, name: '海外集群-C', status: '在线', remark: '海外节点' },
 ];
 

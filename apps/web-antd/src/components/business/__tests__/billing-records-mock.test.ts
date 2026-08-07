@@ -18,7 +18,7 @@ const MOCK_PATH = resolve(
 );
 
 describe('billingRecord mock data', () => {
-  const content = existsSync(MOCK_PATH) ? readFileSync(MOCK_PATH, 'utf-8') : '';
+  const content = existsSync(MOCK_PATH) ? readFileSync(MOCK_PATH, 'utf8') : '';
 
   it('should define BillingRecord interface with runtime field', () => {
     expect(content).toContain('runtime');

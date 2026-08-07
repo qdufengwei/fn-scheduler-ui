@@ -8,21 +8,21 @@
 
 ```typescript
 interface UserResourceInfo {
-  id: string;              // 资源 ID/名称
-  productCode: string;     // 关联产品编码
-  specId: number;          // 关联规格 id
-  gpuModel: string;        // GPU 型号
-  clusterId: number;       // 所属集群 id
-  nodeIds: number[];       // 关联节点 id 列表
-  gpuCount: number;        // GPU 卡数
-  cpu: number;             // CPU 核数
-  memory: number;          // 内存 GB
+  id: string; // 资源 ID/名称
+  productCode: string; // 关联产品编码
+  specId: number; // 关联规格 id
+  gpuModel: string; // GPU 型号
+  clusterId: number; // 所属集群 id
+  nodeIds: number[]; // 关联节点 id 列表
+  gpuCount: number; // GPU 卡数
+  cpu: number; // CPU 核数
+  memory: number; // 内存 GB
   billingMode: BillingMode; // 计费方式
-  runtime: string;         // 运行时长（累计）
+  runtime: string; // 运行时长（累计）
   useStatus: ResourceUseStatus; // 使用状态
-  purchaseTime: string;    // 购买时间
-  expireTime: string;      // 到期时间
-  username: string;        // 购买用户
+  purchaseTime: string; // 购买时间
+  expireTime: string; // 到期时间
+  username: string; // 购买用户
 }
 ```
 
@@ -48,7 +48,7 @@ interface CreateInstanceForm {
 ```typescript
 interface InstanceInfo {
   id: string;
-  resourceId: string;      // 关联资源 ID（新增）
+  resourceId: string; // 关联资源 ID（新增）
   name: string;
   // ... 其他字段
 }
@@ -65,8 +65,8 @@ interface InstanceInfo {
 
 ## 操作权限矩阵
 
-| 操作 | 空闲资源 | 使用中资源 | 集群离线 |
-|------|---------|-----------|---------|
-| 创建实例 | ✅ 可用 | ❌ 禁用 | ❌ 禁用 |
-| 查看详情 | ✅ 可用 | ✅ 可用 | ✅ 可用 |
-| 删除资源 | ✅ 可用（二次确认） | ❌ 禁用+提示 | ✅ 可用 |
+| 操作     | 空闲资源            | 使用中资源   | 集群离线 |
+| -------- | ------------------- | ------------ | -------- |
+| 创建实例 | ✅ 可用             | ❌ 禁用      | ❌ 禁用  |
+| 查看详情 | ✅ 可用             | ✅ 可用      | ✅ 可用  |
+| 删除资源 | ✅ 可用（二次确认） | ❌ 禁用+提示 | ✅ 可用  |

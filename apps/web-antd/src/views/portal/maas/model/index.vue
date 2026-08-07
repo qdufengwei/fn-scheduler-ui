@@ -1,12 +1,12 @@
 <script lang="ts" setup>
+import type { ModelProduct } from '#/mock/portal/maas-model';
+
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { createIconifyIcon } from '@vben/icons';
 
 import { Input, Pagination, Tabs, Tag } from 'ant-design-vue';
-
-import type { ModelProduct } from '#/mock/portal/maas-model';
 
 import { MODEL_CATEGORIES, MODEL_PRODUCTS } from '#/mock/portal/maas-model';
 
@@ -73,11 +73,7 @@ function handleCategoryClick(categoryKey: string) {
 }
 
 function handleSubCategoryClick(sub: string) {
-  if (activeSubCategory.value === sub) {
-    activeSubCategory.value = '';
-  } else {
-    activeSubCategory.value = sub;
-  }
+  activeSubCategory.value = activeSubCategory.value === sub ? '' : sub;
   currentPage.value = 1;
 }
 
@@ -106,8 +102,8 @@ function openDetail(model: ModelProduct) {
 }
 
 function formatDownloads(count: number): string {
-  if (count >= 10000) {
-    return `${(count / 10000).toFixed(1)}万`;
+  if (count >= 10_000) {
+    return `${(count / 10_000).toFixed(1)}万`;
   }
   if (count >= 1000) {
     return `${(count / 1000).toFixed(1)}k`;
@@ -119,7 +115,7 @@ function formatDownloads(count: number): string {
 <template>
   <div class="model-page">
     <!-- 顶部Tab - 与算力市场一致 -->
-    <Tabs :active-key="'model'" class="market-tabs" @change="switchToDataset">
+    <Tabs active-key="model" class="market-tabs" @change="switchToDataset">
       <Tabs.TabPane key="model" tab="模型" />
       <Tabs.TabPane key="dataset" tab="数据集" />
     </Tabs>

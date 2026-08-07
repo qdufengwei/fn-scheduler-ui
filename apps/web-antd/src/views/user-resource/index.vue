@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import type {
+  OrderInfo,
+  PurchaseAllocationType,
+  ResourceStatus,
+} from '#/mock/order';
+
 import { computed, ref } from 'vue';
 
 import { createIconifyIcon } from '@vben/icons';
@@ -20,10 +26,7 @@ import {
 
 import ListPageLayout from '#/components/business/list-page-layout.vue';
 import { MOCK_NODES } from '#/mock/node';
-import {
-  MOCK_ORDERS,
-} from '#/mock/order';
-import type { OrderInfo, PurchaseAllocationType, ResourceStatus } from '#/mock/order';
+import { MOCK_ORDERS } from '#/mock/order';
 
 // Lucide 图标引用
 const Trash2 = createIconifyIcon('lucide:trash-2');
@@ -69,7 +72,8 @@ interface UserResource {
 function orderToResource(o: OrderInfo): UserResource {
   const totalGpu = o.gpuCount * o.sets;
   // MIG/vGPU 才有切分配置；弹性购买=Whole GPU；整机购买=Whole GPU
-  const isSplit = o.allocationType === 'MIG购买' || o.allocationType === 'vGPU购买';
+  const isSplit =
+    o.allocationType === 'MIG购买' || o.allocationType === 'vGPU购买';
   const migConfig = isSplit ? '2g.20gb' : 'Whole GPU';
   const nodes: NodeResource[] = o.nodeIds.map((nid, idx) => ({
     id: `${o.id}-n${idx}`,
@@ -80,12 +84,17 @@ function orderToResource(o: OrderInfo): UserResource {
   // 到期判定：包月 3 天内、包年 7 天内标红
   let expiringSoon = false;
   if (o.expireTime !== '-' && o.resourceStatus === '使用中') {
-    const expireDate = new Date(o.expireTime.replace(/-/g, '/'));
+    const expireDate = new Date(o.expireTime.replaceAll('-', '/'));
     const now = new Date();
     const diffDays = Math.ceil(
       (expireDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24),
     );
-    const threshold = o.billingMode === '包月' ? 3 : o.billingMode === '包年' ? 7 : 0;
+    let threshold = 0;
+    if (o.billingMode === '包月') {
+      threshold = 3;
+    } else if (o.billingMode === '包年') {
+      threshold = 7;
+    }
     expiringSoon = diffDays >= 0 && diffDays <= threshold;
   }
 
@@ -106,7 +115,9 @@ function orderToResource(o: OrderInfo): UserResource {
   };
 }
 
-const resourceRows = ref<UserResource[]>(orders.value.map(orderToResource));
+const resourceRows = ref<UserResource[]>(
+  orders.value.map((order) => orderToResource(order)),
+);
 
 // === 筛选 ===
 const selectedSpec = ref<string | undefined>(undefined);
@@ -178,13 +189,33 @@ const formatMoney = (v: number) =>
 const columns = [
   { title: '规格名称', dataIndex: 'specName', key: 'specName', width: 160 },
   { title: 'GPU型号', dataIndex: 'gpuModel', key: 'gpuModel', width: 200 },
-  { title: '分配类型', dataIndex: 'allocationType', key: 'allocationType', width: 110 },
-  { title: '资源状态', dataIndex: 'resourceStatus', key: 'resourceStatus', width: 100 },
+  {
+    title: '分配类型',
+    dataIndex: 'allocationType',
+    key: 'allocationType',
+    width: 110,
+  },
+  {
+    title: '资源状态',
+    dataIndex: 'resourceStatus',
+    key: 'resourceStatus',
+    width: 100,
+  },
   { title: 'GPU数量', dataIndex: 'gpuCount', key: 'gpuCount', width: 90 },
   { title: '套数', dataIndex: 'sets', key: 'sets', width: 70 },
-  { title: '计费模式', dataIndex: 'billingMode', key: 'billingMode', width: 90 },
+  {
+    title: '计费模式',
+    dataIndex: 'billingMode',
+    key: 'billingMode',
+    width: 90,
+  },
   { title: '单价/总价', key: 'price', width: 160 },
-  { title: '购买时间', dataIndex: 'purchaseTime', key: 'purchaseTime', width: 160 },
+  {
+    title: '购买时间',
+    dataIndex: 'purchaseTime',
+    key: 'purchaseTime',
+    width: 160,
+  },
   { title: '到期时间', dataIndex: 'expireTime', key: 'expireTime', width: 160 },
   { title: '操作', key: 'action', width: 200, fixed: 'right' as const },
 ];
@@ -219,9 +250,7 @@ interface CustomMigItem {
   compute: number;
   memory: number;
 }
-const customConfigs = ref<CustomMigItem[]>([
-  { id: 1, compute: 0, memory: 0 },
-]);
+const customConfigs = ref<CustomMigItem[]>([{ id: 1, compute: 0, memory: 0 }]);
 
 const addCustomConfig = () => {
   customConfigs.value.push({
@@ -285,16 +314,14 @@ const openMigDrawer = (record: UserResource, node?: NodeResource) => {
     selectedTemplate.value = currentConfig;
   } else {
     migType.value = 'custom';
-    const parsed = currentConfig
-      .split(',')
-      .map((part, idx) => {
-        const match = part.trim().match(/(\d+)g\.(\d+)gb/);
-        return {
-          id: idx + 1,
-          compute: match ? Number.parseInt(match[1] ?? '0', 10) : 0,
-          memory: match ? Number.parseInt(match[2] ?? '0', 10) : 0,
-        };
-      });
+    const parsed = currentConfig.split(',').map((part, idx) => {
+      const match = part.trim().match(/(\d+)g\.(\d+)gb/);
+      return {
+        id: idx + 1,
+        compute: match ? Number.parseInt(match[1] ?? '0', 10) : 0,
+        memory: match ? Number.parseInt(match[2] ?? '0', 10) : 0,
+      };
+    });
     customConfigs.value =
       parsed.length > 0 ? parsed : [{ id: 1, compute: 0, memory: 0 }];
   }
@@ -424,7 +451,12 @@ const handleSaveMig = () => {
                         record.allocationType === 'vGPU购买'
                       "
                       class="text-blue-600 hover:text-blue-500 font-medium"
-                      @click="openMigDrawer(record as UserResource, innerRec as NodeResource)"
+                      @click="
+                        openMigDrawer(
+                          record as UserResource,
+                          innerRec as NodeResource,
+                        )
+                      "
                       >MIG配置</a
                     >
                     <Popconfirm
@@ -435,7 +467,12 @@ const handleSaveMig = () => {
                       title="确定要关闭该节点的 MIG 分配吗？配置将重置为 Whole GPU。"
                       ok-text="确定"
                       cancel-text="取消"
-                      @confirm="closeMigConfig(record as UserResource, innerRec as NodeResource)"
+                      @confirm="
+                        closeMigConfig(
+                          record as UserResource,
+                          innerRec as NodeResource,
+                        )
+                      "
                     >
                       <a class="text-slate-400 hover:text-rose-500 font-medium"
                         >关闭MIG</a
@@ -462,7 +499,11 @@ const handleSaveMig = () => {
           <template v-if="column.key === 'allocationType'">
             <Tag
               class="px-2.5 py-0.5 rounded-full font-medium"
-              :class="allocationTagClass[record.allocationType as PurchaseAllocationType]"
+              :class="
+                allocationTagClass[
+                  record.allocationType as PurchaseAllocationType
+                ]
+              "
             >
               {{ record.allocationType }}
             </Tag>
@@ -470,7 +511,11 @@ const handleSaveMig = () => {
 
           <!-- 资源状态 -->
           <template v-else-if="column.key === 'resourceStatus'">
-            <Tag :color="resourceStatusColor(record.resourceStatus as ResourceStatus)">
+            <Tag
+              :color="
+                resourceStatusColor(record.resourceStatus as ResourceStatus)
+              "
+            >
               {{ record.resourceStatus }}
             </Tag>
           </template>
@@ -501,9 +546,9 @@ const handleSaveMig = () => {
             >
               {{ record.expireTime }}
             </span>
-            <Tag v-if="record.expiringSoon" color="red" class="ml-1"
-              >即将到期</Tag
-            >
+            <Tag v-if="record.expiringSoon" color="red" class="ml-1">
+              即将到期
+            </Tag>
           </template>
 
           <!-- 操作列 -->

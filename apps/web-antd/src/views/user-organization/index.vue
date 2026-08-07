@@ -23,7 +23,7 @@ interface UserRow {
   id: number;
   user: string;
   role: '租户管理员' | '算法用户';
-  status: '正常' | '已禁用';
+  status: '已禁用' | '正常';
   tenant: string;
   email: string;
   created: string;
@@ -114,7 +114,8 @@ const TENANT_ALIAS: Record<string, string> = {
   'cv-lab': 'CV 实验室',
 };
 
-const aliasOfTenant = (tenant: string): string => TENANT_ALIAS[tenant] ?? tenant;
+const aliasOfTenant = (tenant: string): string =>
+  TENANT_ALIAS[tenant] ?? tenant;
 
 // === 筛选状态 ===
 const keyword = ref('');
@@ -133,7 +134,9 @@ const columns = [
 
 // === 筛选后的数据 ===
 const filteredRows = computed(() => {
-  return rows.value.filter((r) => !keyword.value || r.user.includes(keyword.value));
+  return rows.value.filter(
+    (r) => !keyword.value || r.user.includes(keyword.value),
+  );
 });
 
 // === 行选择配置 ===
@@ -146,10 +149,12 @@ const rowSelection = computed(() => ({
 }));
 
 // === 角色 Tag 颜色 ===
-const roleColor = (role: string): string => (role === '租户管理员' ? 'blue' : 'default');
+const roleColor = (role: string): string =>
+  role === '租户管理员' ? 'blue' : 'default';
 
 // === 状态 Tag 颜色 ===
-const statusColor = (status: string): string => (status === '正常' ? 'success' : 'warning');
+const statusColor = (status: string): string =>
+  status === '正常' ? 'success' : 'warning';
 
 // === Drawer 表单 ===
 const form = ref({ user: '', email: '', role: '算法用户' });
@@ -201,7 +206,10 @@ const handleResetPassword = (record: UserRow) => {
         <template #icon><Plus class="size-4" /></template>
         添加用户
       </Button>
-      <Button :disabled="selectedRowKeys.length === 0" @click="showNotify('开始绑定支付方式')">
+      <Button
+        :disabled="selectedRowKeys.length === 0"
+        @click="showNotify('开始绑定支付方式')"
+      >
         支付方式绑定
       </Button>
       <Button @click="showNotify('刷新成功')">刷新</Button>
@@ -231,14 +239,25 @@ const handleResetPassword = (record: UserRow) => {
         <template v-else-if="column.key === 'tenant'">
           <div class="flex flex-col gap-0.5">
             <span class="font-medium">{{ record.tenant }}</span>
-            <span class="text-xs text-gray-400">{{ aliasOfTenant(record.tenant) }}</span>
+            <span class="text-xs text-gray-400">{{
+              aliasOfTenant(record.tenant)
+            }}</span>
           </div>
         </template>
 
         <template v-else-if="column.key === 'action'">
           <Space>
-            <Button type="link" size="small" @click="handleEdit(record as UserRow)">编辑</Button>
-            <Popconfirm title="确认重置密码？" @confirm="handleResetPassword(record as UserRow)">
+            <Button
+              type="link"
+              size="small"
+              @click="handleEdit(record as UserRow)"
+            >
+              编辑
+            </Button>
+            <Popconfirm
+              title="确认重置密码？"
+              @confirm="handleResetPassword(record as UserRow)"
+            >
               <Button type="link" size="small">修改密码</Button>
             </Popconfirm>
           </Space>

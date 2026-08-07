@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import type { InstanceInfo } from '#/mock/instance';
+import type { UserResourceInfo } from '#/mock/user-resource';
+
 import { computed } from 'vue';
 
 import { Divider, Drawer, Table } from 'ant-design-vue';
@@ -7,13 +10,11 @@ import { clusterById } from '#/mock/cluster';
 import { disksByResourceId } from '#/mock/disk';
 import { archOfGpuModel, driverVersionOfKey } from '#/mock/gpu-models';
 import { MOCK_INSTANCES } from '#/mock/instance';
-import type { InstanceInfo } from '#/mock/instance';
 import { specById } from '#/mock/spec';
-import type { UserResourceInfo } from '#/mock/user-resource';
 
 const props = defineProps<{
   open: boolean;
-  resource: UserResourceInfo | null;
+  resource: null | UserResourceInfo;
 }>();
 
 defineEmits<{
@@ -48,7 +49,13 @@ const specInfo = computed(() => {
     { label: '系统盘', value: spec?.systemDisk ?? '-' },
     { label: 'CPU核数', value: r.cpu ?? 15 },
     { label: '数据盘', value: spec?.dataDisk ?? '-' },
-    { label: '驱动', value: driverVersionOfKey(r.gpuModel.replace(/^NVIDIA /, '').replace(/-.*$/, '')) || '550.144.03+' },
+    {
+      label: '驱动',
+      value:
+        driverVersionOfKey(
+          r.gpuModel.replace(/^NVIDIA /, '').replace(/-.*$/, ''),
+        ) || '550.144.03+',
+    },
   ];
 });
 
@@ -81,7 +88,12 @@ const usageColumns = [
   { title: '状态', dataIndex: 'status', key: 'status', width: 80 },
   { title: 'IP', dataIndex: 'ip', key: 'ip', width: 120 },
   { title: '运行时长', dataIndex: 'runtime', key: 'runtime', width: 120 },
-  { title: '账单金额(元)', dataIndex: 'billAmount', key: 'billAmount', width: 120 },
+  {
+    title: '账单金额(元)',
+    dataIndex: 'billAmount',
+    key: 'billAmount',
+    width: 120,
+  },
   { title: '创建时间', dataIndex: 'createTime', key: 'createTime', width: 160 },
 ];
 
@@ -108,7 +120,9 @@ const usageRecords = computed<InstanceInfo[]>(() => {
           :key="field.label"
           class="flex py-1.5 border-b border-gray-50"
         >
-          <div class="w-24 shrink-0 text-sm text-gray-500">{{ field.label }}</div>
+          <div class="w-24 shrink-0 text-sm text-gray-500">
+            {{ field.label }}
+          </div>
           <div class="flex-1 text-sm text-gray-900">{{ field.value }}</div>
         </div>
       </div>
@@ -123,7 +137,9 @@ const usageRecords = computed<InstanceInfo[]>(() => {
           :key="field.label"
           class="flex py-1.5 border-b border-gray-50"
         >
-          <div class="w-24 shrink-0 text-sm text-gray-500">{{ field.label }}</div>
+          <div class="w-24 shrink-0 text-sm text-gray-500">
+            {{ field.label }}
+          </div>
           <div class="flex-1 text-sm text-gray-900">{{ field.value }}</div>
         </div>
       </div>
@@ -138,7 +154,9 @@ const usageRecords = computed<InstanceInfo[]>(() => {
           :key="field.label"
           class="flex py-1.5 border-b border-gray-50"
         >
-          <div class="w-28 shrink-0 text-sm text-gray-500">{{ field.label }}</div>
+          <div class="w-28 shrink-0 text-sm text-gray-500">
+            {{ field.label }}
+          </div>
           <div class="flex-1 text-sm text-gray-900">{{ field.value }}</div>
         </div>
       </div>

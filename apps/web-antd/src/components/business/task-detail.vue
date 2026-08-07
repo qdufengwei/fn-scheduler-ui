@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { EchartsUIType } from '@vben/plugins/echarts';
+
 import type { BillingRole, FeeRecord } from '#/utils/billing';
 
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
@@ -40,13 +41,13 @@ import {
   TimelineItem,
 } from 'ant-design-vue';
 
+import TaskFeeRecord from '#/components/business/task-fee-record.vue';
 import {
   calculateBillingSummary,
   formatGpuHours,
   formatMoney,
   parseRuntimeToHours,
 } from '#/utils/billing';
-import TaskFeeRecord from '#/components/business/task-fee-record.vue';
 
 const props = withDefaults(defineProps<Props>(), {
   backRouteName: '',
@@ -69,7 +70,7 @@ const tasksMockMap: Record<
   {
     autoRetry: string;
     billingRoles: BillingRole[];
-    billingStatus: '计费中' | '已结算' | '已停止';
+    billingStatus: '已停止' | '已结算' | '计费中';
     createTime: string;
     creator: string;
     desc: string;

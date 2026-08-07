@@ -5,14 +5,21 @@ import { useRoute, useRouter } from 'vue-router';
 import { createIconifyIcon } from '@vben/icons';
 import { preferences } from '@vben/preferences';
 
-import { Layout, Menu, MenuItem, SubMenu, Button, Divider } from 'ant-design-vue';
-
 import {
+  Button,
+  Divider,
+  Layout,
+  Menu,
+  MenuItem,
+  SubMenu,
+} from 'ant-design-vue';
+
+import { useAuthStore } from '#/store';
+import {
+  openOrFocus,
   PORTAL_WINDOW_NAME,
   WORKSPACE_WINDOW_NAME,
-  openOrFocus,
 } from '#/utils/tab';
-import { useAuthStore } from '#/store';
 
 const HomeIcon = createIconifyIcon('lucide:home');
 const MarketIcon = createIconifyIcon('lucide:shopping-bag');
@@ -146,7 +153,7 @@ const selectedKeys = computed(() => {
 
 const openKeys = ref<string[]>([]);
 
-function handleMenuClick({ key }: { key: string | number }) {
+function handleMenuClick({ key }: { key: number | string }) {
   const keyStr = String(key);
   // 处理带query参数的路由（算力市场子菜单）
   if (keyStr.startsWith('/portal/market?')) {
@@ -170,7 +177,7 @@ function navigateToFirstChild(parentKey: string) {
   }
 }
 
-function handleTitleClick(_event: MouseEvent, key: string | number) {
+function handleTitleClick(_event: MouseEvent, key: number | string) {
   navigateToFirstChild(String(key));
 }
 
@@ -224,8 +231,8 @@ function handleLogoClick() {
         <!-- 导航菜单：用插槽形式而非 :items，以便在 SubMenu 上监听 @title-click
              （ant-design-vue 4.x 的 items 数据 API 不支持绑定 SubMenu 事件） -->
         <Menu
-          v-model:selectedKeys="selectedKeys"
-          v-model:openKeys="openKeys"
+          v-model:selected-keys="selectedKeys"
+          v-model:open-keys="openKeys"
           mode="horizontal"
           class="portal-nav"
           @click="handleMenuClick"
@@ -239,10 +246,7 @@ function handleLogoClick() {
             >
               <template #icon><component :is="item.icon" /></template>
               <template #title>{{ item.label }}</template>
-              <MenuItem
-                v-for="child in item.children"
-                :key="child.key"
-              >
+              <MenuItem v-for="child in item.children" :key="child.key">
                 <template #icon><component :is="child.icon" /></template>
                 {{ child.label }}
               </MenuItem>

@@ -22,13 +22,55 @@ export interface GpuModelOption {
 }
 
 export const GPU_MODEL_OPTIONS: GpuModelOption[] = [
-  { label: 'NVIDIA H100', key: 'H100', gpuMemory: '80GB', driverVersion: '550.144.03+', arch: 'amd64' },
-  { label: 'NVIDIA H200', key: 'H200', gpuMemory: '141GB', driverVersion: '570.211.01+', arch: 'amd64' },
-  { label: 'NVIDIA A100', key: 'A100', gpuMemory: '80GB', driverVersion: '550.144.03+', arch: 'amd64' },
-  { label: 'NVIDIA A800', key: 'A800', gpuMemory: '80GB', driverVersion: '550.144.03+', arch: 'amd64' },
-  { label: 'NVIDIA L40S', key: 'L40S', gpuMemory: '48GB', driverVersion: '550.144.03+', arch: 'amd64' },
-  { label: 'NVIDIA A30', key: 'A30', gpuMemory: '24GB', driverVersion: '535.129.03+', arch: 'amd64' },
-  { label: 'NVIDIA V100', key: 'V100', gpuMemory: '32GB', driverVersion: '535.129.03+', arch: 'amd64' },
+  {
+    label: 'NVIDIA H100',
+    key: 'H100',
+    gpuMemory: '80GB',
+    driverVersion: '550.144.03+',
+    arch: 'amd64',
+  },
+  {
+    label: 'NVIDIA H200',
+    key: 'H200',
+    gpuMemory: '141GB',
+    driverVersion: '570.211.01+',
+    arch: 'amd64',
+  },
+  {
+    label: 'NVIDIA A100',
+    key: 'A100',
+    gpuMemory: '80GB',
+    driverVersion: '550.144.03+',
+    arch: 'amd64',
+  },
+  {
+    label: 'NVIDIA A800',
+    key: 'A800',
+    gpuMemory: '80GB',
+    driverVersion: '550.144.03+',
+    arch: 'amd64',
+  },
+  {
+    label: 'NVIDIA L40S',
+    key: 'L40S',
+    gpuMemory: '48GB',
+    driverVersion: '550.144.03+',
+    arch: 'amd64',
+  },
+  {
+    label: 'NVIDIA A30',
+    key: 'A30',
+    gpuMemory: '24GB',
+    driverVersion: '535.129.03+',
+    arch: 'amd64',
+  },
+  {
+    label: 'NVIDIA V100',
+    key: 'V100',
+    gpuMemory: '32GB',
+    driverVersion: '535.129.03+',
+    arch: 'amd64',
+  },
 ];
 
 /** 按主体型号 key 查驱动版本（兼容历史数据归一化用） */

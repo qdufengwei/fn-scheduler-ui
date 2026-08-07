@@ -8,7 +8,7 @@
 
 **Input**: 资源总览页面字段与参考系统（智算云途）有较大差距，需对齐字段定义、展示格式和交互逻辑。
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - 规格字段完整展示 (Priority: P1)
 
@@ -93,7 +93,7 @@
 - 资源状态筛选时，无匹配结果应显示空状态
 - "租用新资源"跳转目标为算力市场页面
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -112,7 +112,7 @@
 - **用户资源（UserResource）**: 已租用算力资源，包含规格配置（GPU/显存/CPU/内存/系统盘/数据盘）、使用状态、计费信息
 - **规格配置（SpecConfig）**: 资源的算力规格，每项以"总量 (单卡规格 x 卡数)"格式展示
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

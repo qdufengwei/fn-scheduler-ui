@@ -12,6 +12,15 @@ const routes: RouteRecordRaw[] = [
     path: '/cluster-resource',
     children: [
       {
+        component: () => import('#/views/admin-cluster/index.vue'),
+        meta: {
+          icon: 'lucide:square-stack',
+          title: '集群管理',
+        },
+        name: 'AdminClusterList',
+        path: '/cluster-resource/cluster',
+      },
+      {
         component: () => import('#/views/resource/node/index.vue'),
         meta: {
           icon: 'lucide:hard-drive',

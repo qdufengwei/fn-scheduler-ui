@@ -77,7 +77,9 @@ export const useAuthStore = defineStore('auth', () => {
           const redirectPath =
             typeof redirectQuery === 'string' && redirectQuery
               ? decodeURIComponent(redirectQuery)
-              : intended || userInfo.homePath || preferences.app.defaultHomePath;
+              : intended ||
+                userInfo.homePath ||
+                preferences.app.defaultHomePath;
           await router.push(redirectPath);
         }
 

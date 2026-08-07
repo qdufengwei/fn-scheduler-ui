@@ -22,9 +22,9 @@
 
 **⚠️ CRITICAL**: 所有用户故事依赖此阶段完成
 
-- [X] T001 在 `apps/web-antd/src/mock/user-resource.ts` 将 `ResourceUseStatus` 类型从 `'空闲' | '使用中'` 改为 `'空闲' | '已占用'`
-- [X] T002 在 `apps/web-antd/src/mock/user-resource.ts` 将所有 mock 数据的 `useStatus: '使用中'` 改为 `useStatus: '已占用'`
-- [X] T003 在 `apps/web-antd/src/mock/user-resource.ts` 修改 `markResourceInUse` 函数，将状态设为 `'已占用'`
+- [x] T001 在 `apps/web-antd/src/mock/user-resource.ts` 将 `ResourceUseStatus` 类型从 `'空闲' | '使用中'` 改为 `'空闲' | '已占用'`
+- [x] T002 在 `apps/web-antd/src/mock/user-resource.ts` 将所有 mock 数据的 `useStatus: '使用中'` 改为 `useStatus: '已占用'`
+- [x] T003 在 `apps/web-antd/src/mock/user-resource.ts` 修改 `markResourceInUse` 函数，将状态设为 `'已占用'`
 
 **Checkpoint**: Mock 层文案统一为「空闲/已占用」
 
@@ -38,10 +38,10 @@
 
 ### Implementation for User Story 1
 
-- [X] T004 [US1] 在 `apps/web-antd/src/views/computing-service/resource-overview/index.vue` 导入 `specOf` 或 `MOCK_SPECS` 查询函数（从 `#/mock/spec`）
-- [X] T005 [US1] 在 index.vue 新增 `specOfResource(r)` 辅助函数，通过 `r.specId` 查询对应 SpecInfo
-- [X] T006 [US1] 重写 `specSummary` 函数，生成 6 项规格文本，每项格式为"总量 (单卡规格 x 卡数)"并独立成行
-- [X] T007 [US1] 在规格列模板中用 `<div class="text-xs leading-relaxed">` 包裹，确保每项独立成行展示
+- [x] T004 [US1] 在 `apps/web-antd/src/views/computing-service/resource-overview/index.vue` 导入 `specOf` 或 `MOCK_SPECS` 查询函数（从 `#/mock/spec`）
+- [x] T005 [US1] 在 index.vue 新增 `specOfResource(r)` 辅助函数，通过 `r.specId` 查询对应 SpecInfo
+- [x] T006 [US1] 重写 `specSummary` 函数，生成 6 项规格文本，每项格式为"总量 (单卡规格 x 卡数)"并独立成行
+- [x] T007 [US1] 在规格列模板中用 `<div class="text-xs leading-relaxed">` 包裹，确保每项独立成行展示
 
 **Checkpoint**: 规格字段完整展示
 
@@ -55,8 +55,8 @@
 
 ### Implementation for User Story 2
 
-- [X] T008 [US2] 在 `apps/web-antd/src/views/computing-service/resource-overview/index.vue` 更新状态标签颜色逻辑：`useStatus === '空闲'` 为 default，`'已占用'` 为 processing
-- [X] T009 [US2] 在 `apps/web-antd/src/views/computing-service/resource-overview/CreateInstanceDrawer.vue` 同步状态文案引用（如有）
+- [x] T008 [US2] 在 `apps/web-antd/src/views/computing-service/resource-overview/index.vue` 更新状态标签颜色逻辑：`useStatus === '空闲'` 为 default，`'已占用'` 为 processing
+- [x] T009 [US2] 在 `apps/web-antd/src/views/computing-service/resource-overview/CreateInstanceDrawer.vue` 同步状态文案引用（如有）
 
 **Checkpoint**: 状态文案对齐
 
@@ -70,10 +70,10 @@
 
 ### Implementation for User Story 3
 
-- [X] T010 [US3] 在 index.vue 将筛选输入框 placeholder 从"资源ID/名称"改为"请输入资源名称"
-- [X] T011 [US3] 在 index.vue 将筛选下拉框从"付费方式"改为"资源状态"，选项改为"空闲"/"已占用"
-- [X] T012 [US3] 在 index.vue 修改 `filters` 状态和 `filteredRows` 逻辑，`billingMode` 改为 `useStatus` 筛选
-- [X] T013 [US3] 在 index.vue 的 ListPageLayout 工具栏插槽添加"租用新资源"按钮，点击 `router.push('/portal/market')`
+- [x] T010 [US3] 在 index.vue 将筛选输入框 placeholder 从"资源ID/名称"改为"请输入资源名称"
+- [x] T011 [US3] 在 index.vue 将筛选下拉框从"付费方式"改为"资源状态"，选项改为"空闲"/"已占用"
+- [x] T012 [US3] 在 index.vue 修改 `filters` 状态和 `filteredRows` 逻辑，`billingMode` 改为 `useStatus` 筛选
+- [x] T013 [US3] 在 index.vue 的 ListPageLayout 工具栏插槽添加"租用新资源"按钮，点击 `router.push('/portal/market')`
 
 **Checkpoint**: 筛选与工具栏对齐
 
@@ -87,8 +87,8 @@
 
 ### Implementation for User Story 4
 
-- [X] T014 [US4] 在 index.vue 修改"创建实例"按钮：从 `v-if="useStatus === '空闲'"` 改为始终显示，`disabled` 绑定 `useStatus === '已占用'`
-- [X] T015 [US4] 在 index.vue 更新"删除"按钮逻辑：已占用时 disabled + Tooltip 提示（文案同步为"已占用"）
+- [x] T014 [US4] 在 index.vue 修改"创建实例"按钮：从 `v-if="useStatus === '空闲'"` 改为始终显示，`disabled` 绑定 `useStatus === '已占用'`
+- [x] T015 [US4] 在 index.vue 更新"删除"按钮逻辑：已占用时 disabled + Tooltip 提示（文案同步为"已占用"）
 
 **Checkpoint**: 操作列交互对齐
 
@@ -102,8 +102,8 @@
 
 ### Implementation for User Story 5
 
-- [X] T016 [US5] 在 index.vue 将 columns 中时间列 `title` 从"购买时间"改为"下单时间"
-- [X] T017 [US5] 在 `apps/web-antd/src/views/computing-service/resource-overview/ResourceDetailDrawer.vue` 将详情字段"购买时间"改为"下单时间"
+- [x] T016 [US5] 在 index.vue 将 columns 中时间列 `title` 从"购买时间"改为"下单时间"
+- [x] T017 [US5] 在 `apps/web-antd/src/views/computing-service/resource-overview/ResourceDetailDrawer.vue` 将详情字段"购买时间"改为"下单时间"
 
 **Checkpoint**: 时间字段命名对齐
 
@@ -113,9 +113,9 @@
 
 **Purpose**: 详情抽屉字段补全和最终验证
 
-- [X] T018 [P] 在 `ResourceDetailDrawer.vue` 补充详情字段：系统盘、数据盘（通过 specId 查询规格）
-- [X] T019 运行类型检查 `npx pnpm@10 -F @vben/web-antd run typecheck` 确保 0 错误
-- [X] T020 验证 quickstart.md 中 6 个场景全部通过
+- [x] T018 [P] 在 `ResourceDetailDrawer.vue` 补充详情字段：系统盘、数据盘（通过 specId 查询规格）
+- [x] T019 运行类型检查 `npx pnpm@10 -F @vben/web-antd run typecheck` 确保 0 错误
+- [x] T020 验证 quickstart.md 中 6 个场景全部通过
 
 ---
 

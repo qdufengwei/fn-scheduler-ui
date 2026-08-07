@@ -8,7 +8,7 @@
 
 **Input**: User description: "上架管理页操作列「配置平台自有资源」按钮实现：让运营将产品关联到集群内特定的节点子集，产品库存只从选中节点计算"
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - 配置产品关联节点 (Priority: P1)
 
@@ -49,7 +49,7 @@
 - 节点被勾选后，该节点在其他产品中也作为匹配节点参与库存计算（各产品独立计算，不冲突）
 - 裸金属产品（模式=整机）只显示裸金属类型节点，容器产品只显示容器类型节点
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -68,7 +68,7 @@
 - **NodeInfo（节点）**: 作为候选资源，通过 `clusterId + gpuModel + resourceType` 与产品匹配；关键字段：id、name、ipAddress、gpuModel、totalGpu、allocatedGpu、status、source、resourceType
 - **匹配逻辑**: 产品引用规格（specId）获取 GPU型号 和 模式（独享/共享/整机）；模式=整机时匹配裸金属节点，否则匹配容器节点；集群ID + GPU型号 必须一致
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

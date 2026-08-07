@@ -11,7 +11,7 @@ export interface DatasetFile {
   name: string;
   size: string;
   updateDate: string;
-  type: 'data' | 'config' | 'readme' | 'other';
+  type: 'config' | 'data' | 'other' | 'readme';
   commitMessage?: string;
 }
 
@@ -183,7 +183,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       '中文Alpaca指令数据集，包含5万条高质量的中文指令-回复对，涵盖问答、创作、编程、数学推理等多种任务类型，适用于中文大语言模型的指令微调训练。',
     updateDate: '2026-06-15',
-    downloads: 45200,
+    downloads: 45_200,
     likes: 1234,
     size: '128MB',
     format: 'JSON',
@@ -261,8 +261,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
       {
         id: 5,
         instruction: '用Python写一个快速排序函数。',
-        output:
-          'def quicksort(arr):\\n    if len(arr) <= 1:\\n        return arr\\n    pivot = arr[len(arr)//2]\\n    left = [x for x in arr if x < pivot]\\n    middle = [x for x in arr if x == pivot]\\n    right = [x for x in arr if x > pivot]\\n    return quicksort(left) + middle + quicksort(right)',
+        output: String.raw`def quicksort(arr):\n    if len(arr) <= 1:\n        return arr\n    pivot = arr[len(arr)//2]\n    left = [x for x in arr if x < pivot]\n    middle = [x for x in arr if x == pivot]\n    right = [x for x in arr if x > pivot]\n    return quicksort(left) + middle + quicksort(right)`,
       },
     ],
     comments: [
@@ -323,7 +322,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       'COCO 2017数据集是计算机视觉领域最广泛使用的基准数据集之一，包含超过11.8万张训练图像和5000张验证图像，标注涵盖目标检测、关键点检测、图像分割和图像描述等多种任务。',
     updateDate: '2026-04-20',
-    downloads: 89300,
+    downloads: 89_300,
     likes: 3456,
     size: '25.2GB',
     format: 'JSON + Images',
@@ -434,7 +433,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       'BELLE中文指令微调数据集，包含200万条中文指令-回复对，覆盖多轮对话、知识问答、创意写作等多种场景，适用于中文大语言模型的指令微调。',
     updateDate: '2026-05-10',
-    downloads: 32100,
+    downloads: 32_100,
     likes: 876,
     size: '3.8GB',
     format: 'JSONL',
@@ -548,7 +547,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       'LibriSpeech是英语语音识别领域最常用的开源数据集，包含约1000小时的英语朗读语音，来源于LibriVox的有声读物项目，已按干净/嘈杂分组并按说话人划分。',
     updateDate: '2026-03-05',
-    downloads: 56700,
+    downloads: 56_700,
     likes: 2134,
     size: '58GB',
     format: 'FLAC + TXT',
@@ -671,7 +670,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       'Multi-Genre Natural Language Inference (MNLI) 数据集，包含43万条文本蕴含标注，覆盖多种文本体裁，是自然语言推理和句子相似度任务的标杆数据集。',
     updateDate: '2026-02-18',
-    downloads: 28900,
+    downloads: 28_900,
     likes: 987,
     size: '320MB',
     format: 'JSON',
@@ -788,7 +787,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       'AISHELL-1是开源的中文普通话语音识别数据集，包含约178小时的录音数据，覆盖400名说话人，是中文语音识别研究的标准基准数据集。',
     updateDate: '2026-05-22',
-    downloads: 34500,
+    downloads: 34_500,
     likes: 1123,
     size: '14.5GB',
     format: 'WAV + TXT',
@@ -890,7 +889,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       'ImageNet-1K (ILSVRC 2012) 是计算机视觉领域最经典的图像分类数据集，包含128万张训练图像和5万张验证图像，覆盖1000个类别，是视觉模型预训练的标配数据集。',
     updateDate: '2026-01-15',
-    downloads: 125000,
+    downloads: 125_000,
     likes: 5678,
     size: '150GB',
     format: 'JPEG + TXT',
@@ -1010,7 +1009,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       'SQuAD 2.0是斯坦福大学发布的阅读理解问答数据集，在1.1版本基础上增加了5万条不可回答问题，要求模型不仅找到答案，还要判断问题是否可回答。',
     updateDate: '2026-04-08',
-    downloads: 67800,
+    downloads: 67_800,
     likes: 2345,
     size: '245MB',
     format: 'JSON',
@@ -1115,7 +1114,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       '基于Common Crawl的多语言预训练数据集，包含超过2TB的多语言网页文本数据，覆盖100+语言，适用于大语言模型的预训练和多语言能力构建。',
     updateDate: '2026-06-30',
-    downloads: 15600,
+    downloads: 15_600,
     likes: 567,
     size: '2.1TB',
     format: 'JSONL',
@@ -1233,7 +1232,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       'CelebA-HQ是高质量名人人脸数据集，包含3万张1024×1024分辨率的人脸图像，每张图像配有40种属性标注（如发色、表情、年龄等），适用于人脸生成、属性编辑等任务。',
     updateDate: '2026-03-28',
-    downloads: 43200,
+    downloads: 43_200,
     likes: 1567,
     size: '12.8GB',
     format: 'JPEG + JSON',
@@ -1343,7 +1342,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       'ActivityNet v1.3是大规模人类活动理解数据集，包含约2万个未裁剪视频，涵盖200种日常活动类别，提供时序动作定位、动作分类和视频描述标注。',
     updateDate: '2026-02-14',
-    downloads: 18900,
+    downloads: 18_900,
     likes: 678,
     size: '168GB',
     format: 'MP4 + JSON',
@@ -1438,7 +1437,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       '中文维基百科数据集的2026年6月快照，包含超过130万篇中文百科条目，数据经过清洗和去重处理，适用于中文语言模型的预训练。',
     updateDate: '2026-06-01',
-    downloads: 67800,
+    downloads: 67_800,
     likes: 2345,
     size: '4.2GB',
     format: 'JSONL',
@@ -1541,7 +1540,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       'LJSpeech是英语语音合成领域广泛使用的开源数据集，包含约24小时的单一女性说话人朗读录音，共计13100条音频片段，适用于TTS模型训练。',
     updateDate: '2026-01-20',
-    downloads: 39800,
+    downloads: 39_800,
     likes: 1345,
     size: '2.6GB',
     format: 'WAV + CSV',
@@ -1648,7 +1647,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       'ICDAR 2015是文本检测和识别的标准竞赛数据集，包含1000张训练图像和500张测试图像，涵盖自然场景中的多方向、多语言文本，是OCR算法评估的基准。',
     updateDate: '2026-04-15',
-    downloads: 23400,
+    downloads: 23_400,
     likes: 789,
     size: '1.8GB',
     format: 'JPEG + JSON',
@@ -1751,7 +1750,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       'MSR-VTT是视频描述生成任务的基准数据集，包含1万个视频片段，每个视频配有20条人工标注的英文描述，覆盖多种视频类别和场景。',
     updateDate: '2026-05-18',
-    downloads: 15600,
+    downloads: 15_600,
     likes: 534,
     size: '6.8GB',
     format: 'MP4 + JSON',
@@ -1853,7 +1852,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       'COCO-VQA是基于COCO图像的视觉问答数据集，包含约20万张图像和110万条问答对，每条问答围绕图像内容展开，是视觉问答和多模态理解研究的标准基准。',
     updateDate: '2026-03-10',
-    downloads: 34500,
+    downloads: 34_500,
     likes: 1123,
     size: '18GB',
     format: 'JSON + Images',
@@ -2049,7 +2048,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       'M3E中文文本嵌入数据集，包含数百万条中文句子对及相似度标注，覆盖新闻、百科、对话等多种文本来源，适用于中文文本嵌入模型的训练和评估。',
     updateDate: '2026-05-25',
-    downloads: 21300,
+    downloads: 21_300,
     likes: 678,
     size: '890MB',
     format: 'JSONL',
@@ -2165,7 +2164,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       'LAION-5B子集数据集，包含约1亿条图文对数据，来源于互联网公开资源，每条数据包含图像URL和对应的文本描述，适用于图文检索和视觉-语言模型预训练。',
     updateDate: '2026-06-08',
-    downloads: 28900,
+    downloads: 28_900,
     likes: 1456,
     size: '850GB',
     format: 'JSONL + URLs',
@@ -2279,7 +2278,7 @@ export const DATASET_PRODUCTS: DatasetProduct[] = [
     description:
       'ESC-50是环境声音分类数据集，包含2000条5秒环境音录音，覆盖50种声音类别（动物、自然、人声、室内、室外），是音频分类和声学场景识别的标准基准。',
     updateDate: '2026-04-12',
-    downloads: 12400,
+    downloads: 12_400,
     likes: 456,
     size: '720MB',
     format: 'WAV + CSV',

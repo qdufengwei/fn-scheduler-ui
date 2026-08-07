@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 
 import { createIconifyIcon } from '@vben/icons';
 
-import { Button, Tabs, Tag, Table, Divider, Input } from 'ant-design-vue';
+import { Button, Divider, Input, Table, Tabs, Tag } from 'ant-design-vue';
 
 import { MODEL_PRODUCTS } from '#/mock/portal/maas-model';
 
@@ -40,11 +40,11 @@ function goBack() {
 }
 
 function formatDownloads(count: number): string {
-  if (count >= 1000000) {
-    return `${(count / 1000000).toFixed(1)}m`;
+  if (count >= 1_000_000) {
+    return `${(count / 1_000_000).toFixed(1)}m`;
   }
-  if (count >= 10000) {
-    return `${(count / 10000).toFixed(1)}万`;
+  if (count >= 10_000) {
+    return `${(count / 10_000).toFixed(1)}万`;
   }
   if (count >= 1000) {
     return `${(count / 1000).toFixed(1)}k`;
@@ -67,11 +67,11 @@ const tocItems = computed<TocItem[]>(() => {
   if (!model.value?.introContent) return [];
   const regex = /<h([2-3])[^>]*>(.*?)<\/h[2-3]>/g;
   const items: TocItem[] = [];
-  let match: RegExpExecArray | null;
+  let match: null | RegExpExecArray;
   while ((match = regex.exec(model.value.introContent)) !== null) {
     const level = Number.parseInt(match[1] ?? '2', 10);
-    const text = (match[2] ?? '').replace(/<[^>]+>/g, '').trim();
-    const id = text.toLowerCase().replace(/[^a-z0-9一-鿿]+/g, '-');
+    const text = (match[2] ?? '').replaceAll(/<[^>]+>/g, '').trim();
+    const id = text.toLowerCase().replaceAll(/[^a-z0-9一-鿿]+/g, '-');
     items.push({ id, text, level });
   }
   return items;
@@ -137,9 +137,9 @@ const fileColumns = [
             <Tag>{{ model.framework }}</Tag>
             <Tag v-if="model.architecture">{{ model.architecture }}</Tag>
             <Tag v-for="lang in model.language" :key="lang">{{ lang }}</Tag>
-            <Tag v-for="tag in (model.tags || []).slice(0, 3)" :key="tag">{{
-              tag
-            }}</Tag>
+            <Tag v-for="tag in (model.tags || []).slice(0, 3)" :key="tag">
+              {{ tag }}
+            </Tag>
           </div>
           <!-- 第三行：统计 + 操作按钮 -->
           <div class="header-bottom-row">
@@ -188,7 +188,7 @@ const fileColumns = [
 
       <!-- 子Tab -->
       <div class="detail-card">
-        <Tabs v-model:activeKey="activeTab" class="detail-tabs">
+        <Tabs v-model:active-key="activeTab" class="detail-tabs">
           <!-- 模型介绍 -->
           <Tabs.TabPane key="intro" tab="模型介绍">
             <div class="intro-layout">
@@ -216,15 +216,18 @@ const fileColumns = [
                   </div>
                   <div class="meta-row">
                     <span class="meta-label">language:</span>
-                    <Tag v-for="lang in model.language" :key="lang">{{
-                      lang
-                    }}</Tag>
+                    <Tag v-for="lang in model.language" :key="lang">
+                      {{ lang }}
+                    </Tag>
                   </div>
                   <div v-if="model.pipelineTag" class="meta-row">
                     <span class="meta-label">pipeline_tag:</span>
                     <Tag color="blue">{{ model.pipelineTag }}</Tag>
                   </div>
-                  <div v-if="model.tags && model.tags.length" class="meta-row">
+                  <div
+                    v-if="model.tags && model.tags.length > 0"
+                    class="meta-row"
+                  >
                     <span class="meta-label">tags:</span>
                     <Tag v-for="tag in model.tags" :key="tag">{{ tag }}</Tag>
                   </div>
@@ -241,7 +244,7 @@ const fileColumns = [
                   v-if="model.introContent"
                   class="intro-content"
                   v-html="model.introContent"
-                />
+                ></div>
                 <div v-else class="intro-placeholder">
                   <p>暂无模型介绍内容</p>
                 </div>

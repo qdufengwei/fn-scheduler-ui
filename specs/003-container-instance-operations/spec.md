@@ -8,7 +8,7 @@
 
 **Input**: 容器实例页面操作列需根据实例状态提供不同的操作按钮，参照智算云途平台的交互模式。
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - 运行中实例操作 (Priority: P1)
 
@@ -78,7 +78,7 @@
 - 资源已到期（包月/包年到期）的实例，「启动」按钮应禁用并提示「资源已到期」
 - 用户尝试对运行中实例重复点击「启动」时，按钮应隐藏（只有已停止状态才显示启动）
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -98,7 +98,7 @@
 - **实例状态（InstanceStatus）**: 运行中 | 已停止 | 异常
 - **操作权限矩阵**: 不同状态对应不同的可用操作
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

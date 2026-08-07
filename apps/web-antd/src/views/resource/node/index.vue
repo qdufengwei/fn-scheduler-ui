@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { NodeInfo } from '#/mock/node';
+
 import { computed, onMounted, ref, watch } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
@@ -19,11 +21,10 @@ import {
   Tag,
 } from 'ant-design-vue';
 
-import { showNotify, showWarning } from '#/utils/notify';
-import { GPU_MODEL_OPTIONS, memoryOfGpuModel } from '#/mock/gpu-models';
 import { clusterByName } from '#/mock/cluster';
+import { GPU_MODEL_OPTIONS, memoryOfGpuModel } from '#/mock/gpu-models';
 import { MOCK_NODES } from '#/mock/node';
-import type { NodeInfo } from '#/mock/node';
+import { showNotify, showWarning } from '#/utils/notify';
 
 type NodeRow = NodeInfo;
 
@@ -378,8 +379,11 @@ const submitCreateNode = () => {
     showWarning('请选择 GPU 型号');
     return;
   }
-  const nextId =
-    rows.value.reduce((max, r) => Math.max(max, r.id), 0) + 1;
+  let maxId = 0;
+  for (const r of rows.value) {
+    if (r.id > maxId) maxId = r.id;
+  }
+  const nextId = maxId + 1;
   const clusterName = form.clusterName.trim() || '-';
   const newNode: NodeRow = {
     allocatedGpu: 0,
@@ -495,12 +499,18 @@ const [CreateNodeDrawer, createNodeDrawerApi] = useVbenDrawer({
             </Tag>
           </template>
           <template v-else-if="column.key === 'source'">
-            <Tag :color="(record as NodeRow).source === '纳管' ? 'blue' : 'green'">
+            <Tag
+              :color="(record as NodeRow).source === '纳管' ? 'blue' : 'green'"
+            >
               {{ (record as NodeRow).source }}
             </Tag>
           </template>
           <template v-else-if="column.key === 'resourceType'">
-            <Tag :color="(record as NodeRow).resourceType === '容器' ? 'blue' : 'gold'">
+            <Tag
+              :color="
+                (record as NodeRow).resourceType === '容器' ? 'blue' : 'gold'
+              "
+            >
               {{ (record as NodeRow).resourceType }}
             </Tag>
           </template>
@@ -593,9 +603,10 @@ const [CreateNodeDrawer, createNodeDrawerApi] = useVbenDrawer({
           <Select
             v-model:value="distributionForm.mode"
             :options="
-              ['整机分配', '弹性分配', 'MIG分配', 'vGPU分配'].map(
-                (x) => ({ label: x, value: x }),
-              )
+              ['整机分配', '弹性分配', 'MIG分配', 'vGPU分配'].map((x) => ({
+                label: x,
+                value: x,
+              }))
             "
           />
         </FormItem>
@@ -694,10 +705,7 @@ const [CreateNodeDrawer, createNodeDrawerApi] = useVbenDrawer({
           />
         </FormItem>
         <FormItem label="区域">
-          <Input
-            v-model:value="createNodeForm.region"
-            placeholder="如 华东"
-          />
+          <Input v-model:value="createNodeForm.region" placeholder="如 华东" />
         </FormItem>
         <FormItem label="所属集群">
           <Input
@@ -721,7 +729,10 @@ const [CreateNodeDrawer, createNodeDrawerApi] = useVbenDrawer({
           />
         </FormItem>
         <FormItem label="显存">
-          <Input v-model:value="createNodeForm.gpuMemory" placeholder="选型号后自动带出，可修改" />
+          <Input
+            v-model:value="createNodeForm.gpuMemory"
+            placeholder="选型号后自动带出，可修改"
+          />
         </FormItem>
         <FormItem label="CPU(核)">
           <InputNumber

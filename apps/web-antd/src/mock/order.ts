@@ -7,7 +7,7 @@
 import type { SpecMode } from '#/mock/spec';
 
 /** 计费模式 */
-export type BillingMode = '按量' | '包月' | '包年';
+export type BillingMode = '包年' | '包月' | '按量';
 
 /** 购买后的资源状态 */
 export type ResourceStatus = '使用中' | '已到期' | '已释放';
@@ -18,9 +18,9 @@ export type ResourceStatus = '使用中' | '已到期' | '已释放';
  * 整机→整机购买。
  */
 export type PurchaseAllocationType =
-  | '弹性购买'
   | 'MIG购买'
   | 'vGPU购买'
+  | '弹性购买'
   | '整机购买';
 
 export interface OrderInfo {
@@ -88,7 +88,7 @@ export const MOCK_ORDERS: OrderInfo[] = [
     sets: 1,
     specId: 2,
     specName: 'A100四卡容器',
-    totalPrice: 10368,
+    totalPrice: 10_368,
     username: 'test01',
   },
   {
@@ -105,7 +105,7 @@ export const MOCK_ORDERS: OrderInfo[] = [
     sets: 1,
     specId: 4,
     specName: 'H100整机',
-    totalPrice: 36000,
+    totalPrice: 36_000,
     username: 'test01',
   },
 ];

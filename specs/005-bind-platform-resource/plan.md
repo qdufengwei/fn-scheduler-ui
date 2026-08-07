@@ -30,11 +30,12 @@
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+_GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 
 Constitution 文件为未填模板，跳过 constitution gates 检查。
 
 **项目特定约束**（来自 CLAUDE.md 和 ECC rules）：
+
 - ✅ 无 Local Storage（数据存在 mock 模块级数组）
 - ✅ 无国际化（中文硬编码）
 - ✅ Drawer 用于表单流程（符合确认交互规范）
@@ -87,18 +88,21 @@ apps/web-antd/src/
 ### Q1: Drawer 内"全部/指定"模式切换交互细节？
 
 **决策**: 使用 Radio.Group 切换，默认选中"全部匹配节点"。
+
 - 选择"全部匹配节点"：表格隐藏，`boundNodeIds` 保持为空数组
 - 选择"指定节点子集"：显示带 rowSelection 的 Table，支持多选
 
 **理由**: 避免用户对"空选=全部"产生歧义，Radio.Group 显式表达两种互斥模式。
 
 **备选方案**:
+
 - 直接显示表格，空选=全部 → 拒绝，语义模糊
 - 用 Switch 开关切换 → 拒绝，Switch 更适合单一布尔值，不如 Radio 显式
 
 ### Q2: 节点匹配逻辑细节？
 
 **决策**: 沿用现有 `productStock` 的匹配逻辑：
+
 - 产品通过 `specId` 获取规格，规格含 `gpuModel` 和 `mode`
 - `mode = '整机'` → 匹配 `resourceType = '裸金属'` 的节点
 - `mode ≠ '整机'` → 匹配 `resourceType = '容器'` 的节点
@@ -115,6 +119,7 @@ apps/web-antd/src/
 ### Q4: 裸金属产品的特殊处理？
 
 **决策**: 裸金属产品（整机模式）库存按"台"计算，每台节点库存为 0 或 1。Drawer 表格列展示适配：
+
 - 总GPU/已分配 → 改为"总GPU"（裸金属不展示已分配，因为整机独占）
 - 可用 → 显示"可租/已租"（基于 `allocationType` 判断）
 

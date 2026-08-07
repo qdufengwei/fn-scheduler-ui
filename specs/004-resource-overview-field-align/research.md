@@ -9,7 +9,7 @@
 ### 1.2 参考字段定义
 
 | 字段 | 属性 | 示例值 |
-|------|------|--------|
+| --- | --- | --- |
 | 资源名称 | 文本 | VGPU / Tesla-V100S2 |
 | 规格 | 多行文本 | GPU卡数: 2 显存: 6GB (3GB x 2) CPU: 32核 (16核 x 2) 内存: 128GB (64GB x 2) 系统盘: 80GB (40GB x 2) 数据盘: 100GB (50GB x 2) |
 | 使用状态 | 标签 | 空闲 / 已占用 |
@@ -22,7 +22,7 @@
 ## 2. 当前实现差距分析
 
 | 项 | 参考系统 | 当前实现 | 差距 |
-|----|---------|---------|------|
+| --- | --- | --- | --- |
 | 规格项数 | 6项（GPU卡数/显存/CPU/内存/系统盘/数据盘） | 5项（显存/GPU卡数/CPU/内存/驱动） | 缺系统盘、数据盘；多了驱动 |
 | 规格格式 | "总量 (单卡规格 x 卡数)" 每项独立行 | 一行平铺 | 格式不符 |
 | 使用状态 | 空闲/已占用 | 空闲/使用中 | 文案不符 |
@@ -41,12 +41,12 @@
 
 ```typescript
 interface SpecInfo {
-  gpuMemory: string;   // 单卡显存，如 80GB
-  systemDisk: string;  // 系统盘，如 40GB
-  dataDisk: string;    // 数据盘，如 50GB
-  gpuCount: number;    // GPU 卡数
-  cpu: number;         // CPU 核数
-  memory: number;      // 内存 GB
+  gpuMemory: string; // 单卡显存，如 80GB
+  systemDisk: string; // 系统盘，如 40GB
+  dataDisk: string; // 数据盘，如 50GB
+  gpuCount: number; // GPU 卡数
+  cpu: number; // CPU 核数
+  memory: number; // 内存 GB
   // ...
 }
 ```
@@ -56,6 +56,7 @@ interface SpecInfo {
 ### 3.2 规格展示格式
 
 "总量 (单卡规格 x 卡数)" 格式的计算逻辑：
+
 - 显存总量 = 单卡显存 × 卡数，但单卡显存已是字符串（如 "80GB"），需要解析数字部分
 - 实际上 spec 示例里 "6GB (3GB x 2)" 表明：总量是单卡规格 × 卡数
 - 简化处理：直接展示 `单卡规格 x 卡数`，总量由前端计算或直接用单卡规格字符串拼接

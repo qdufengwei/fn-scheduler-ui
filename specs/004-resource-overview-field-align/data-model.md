@@ -10,7 +10,7 @@
 interface UserResourceInfo {
   id: string;
   productCode: string;
-  specId: number;          // 关联规格 id
+  specId: number; // 关联规格 id
   gpuModel: string;
   clusterId: number;
   gpuCount: number;
@@ -18,8 +18,8 @@ interface UserResourceInfo {
   memory: number;
   billingMode: BillingMode;
   runtime: string;
-  useStatus: ResourceUseStatus;  // 需修改文案
-  purchaseTime: string;     // 展示为"下单时间"
+  useStatus: ResourceUseStatus; // 需修改文案
+  purchaseTime: string; // 展示为"下单时间"
   expireTime: string;
   username: string;
 }
@@ -29,9 +29,9 @@ interface UserResourceInfo {
 
 ```typescript
 interface SpecInfo {
-  gpuMemory: string;   // 单卡显存，如 80GB
-  systemDisk: string;  // 系统盘，如 40GB
-  dataDisk: string;    // 数据盘，如 50GB
+  gpuMemory: string; // 单卡显存，如 80GB
+  systemDisk: string; // 系统盘，如 40GB
+  dataDisk: string; // 数据盘，如 50GB
   gpuCount: number;
   cpu: number;
   memory: number;
@@ -81,7 +81,7 @@ CPU: 32核 (16核 x 2)
 ## 字段映射
 
 | 列表列 | 数据来源 | 说明 |
-|--------|---------|------|
+| --- | --- | --- |
 | 资源名称 | UserResourceInfo.id | 资源ID/名称 |
 | 规格 | SpecInfo（通过 specId 查询） | 6项，每项"总量 (单卡 x 卡数)" |
 | 使用状态 | UserResourceInfo.useStatus | 空闲/已占用 |
@@ -93,7 +93,7 @@ CPU: 32核 (16核 x 2)
 
 ## 筛选项变更
 
-| 筛选项 | 变更前 | 变更后 |
-|--------|--------|--------|
-| 输入框 | 资源ID/名称 | 资源名称 |
-| 下拉框 | 付费方式 | 资源状态（空闲/已占用） |
+| 筛选项 | 变更前      | 变更后                  |
+| ------ | ----------- | ----------------------- |
+| 输入框 | 资源ID/名称 | 资源名称                |
+| 下拉框 | 付费方式    | 资源状态（空闲/已占用） |

@@ -1,12 +1,12 @@
 <script lang="ts" setup>
+import type { DatasetProduct } from '#/mock/portal/maas-dataset';
+
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { createIconifyIcon } from '@vben/icons';
 
 import { Input, Pagination, Select, Tabs, Tag } from 'ant-design-vue';
-
-import type { DatasetProduct } from '#/mock/portal/maas-dataset';
 
 import {
   DATASET_CATEGORIES,
@@ -28,7 +28,7 @@ const pageSize = 20;
 const sortBy = ref<string>('default');
 
 // 侧栏视图：按任务 / 按组织
-const sidebarView = ref<'task' | 'org'>('task');
+const sidebarView = ref<'org' | 'task'>('task');
 
 // 按组织分类 - 基于数据集实际organization字段
 const ORG_CATEGORIES = [
@@ -95,15 +95,26 @@ const filteredDatasets = computed(() => {
     );
   }
 
-  if (sortBy.value === 'downloads') {
-    result = [...result].toSorted((a, b) => b.downloads - a.downloads);
-  } else if (sortBy.value === 'likes') {
-    result = [...result].toSorted((a, b) => b.likes - a.likes);
-  } else if (sortBy.value === 'newest') {
-    result = [...result].toSorted(
-      (a, b) =>
-        new Date(b.updateDate).getTime() - new Date(a.updateDate).getTime(),
-    );
+  switch (sortBy.value) {
+    case 'downloads': {
+      result = [...result].toSorted((a, b) => b.downloads - a.downloads);
+
+      break;
+    }
+    case 'likes': {
+      result = [...result].toSorted((a, b) => b.likes - a.likes);
+
+      break;
+    }
+    case 'newest': {
+      result = [...result].toSorted(
+        (a, b) =>
+          new Date(b.updateDate).getTime() - new Date(a.updateDate).getTime(),
+      );
+
+      break;
+    }
+    // No default
   }
 
   return result;
@@ -128,20 +139,12 @@ function handleCategoryClick(categoryKey: string) {
 }
 
 function handleSubCategoryClick(sub: string) {
-  if (activeSubCategory.value === sub) {
-    activeSubCategory.value = '';
-  } else {
-    activeSubCategory.value = sub;
-  }
+  activeSubCategory.value = activeSubCategory.value === sub ? '' : sub;
   currentPage.value = 1;
 }
 
 function handleOrgClick(orgKey: string) {
-  if (activeOrg.value === orgKey) {
-    activeOrg.value = '';
-  } else {
-    activeOrg.value = orgKey;
-  }
+  activeOrg.value = activeOrg.value === orgKey ? '' : orgKey;
   currentPage.value = 1;
 }
 
@@ -153,7 +156,7 @@ function handleClearFilter() {
   currentPage.value = 1;
 }
 
-function handleSidebarViewChange(view: 'task' | 'org') {
+function handleSidebarViewChange(view: 'org' | 'task') {
   sidebarView.value = view;
   activeCategory.value = '';
   activeSubCategory.value = '';
@@ -179,11 +182,11 @@ function openDetail(ds: DatasetProduct) {
 }
 
 function formatDownloads(count: number): string {
-  if (count >= 1000000) {
-    return `${(count / 1000000).toFixed(1)}m`;
+  if (count >= 1_000_000) {
+    return `${(count / 1_000_000).toFixed(1)}m`;
   }
-  if (count >= 10000) {
-    return `${(count / 10000).toFixed(1)}万`;
+  if (count >= 10_000) {
+    return `${(count / 10_000).toFixed(1)}万`;
   }
   if (count >= 1000) {
     return `${(count / 1000).toFixed(1)}k`;
@@ -195,7 +198,7 @@ function formatDownloads(count: number): string {
 <template>
   <div class="dataset-page">
     <!-- 顶部Tab - 与算力市场一致 -->
-    <Tabs :active-key="'dataset'" class="market-tabs" @change="switchToModel">
+    <Tabs active-key="dataset" class="market-tabs" @change="switchToModel">
       <Tabs.TabPane key="model" tab="模型" />
       <Tabs.TabPane key="dataset" tab="数据集" />
     </Tabs>
@@ -359,9 +362,9 @@ function formatDownloads(count: number): string {
                 </Tag>
                 <Tag class="row-tag row-tag--format">{{ ds.format }}</Tag>
                 <Tag class="row-tag">{{ ds.license }}</Tag>
-                <Tag v-for="lang in ds.language" :key="lang" class="row-tag">{{
-                  lang
-                }}</Tag>
+                <Tag v-for="lang in ds.language" :key="lang" class="row-tag">
+                  {{ lang }}
+                </Tag>
               </div>
               <div class="row-meta">
                 <span class="row-meta-item row-meta-org"

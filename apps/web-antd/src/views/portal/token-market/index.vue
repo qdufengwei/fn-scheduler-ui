@@ -1,4 +1,10 @@
 <script lang="ts" setup>
+import type {
+  Modality,
+  TokenModel,
+  TokenModelCategory,
+} from '#/mock/portal/token-market';
+
 import { computed, ref } from 'vue';
 
 import { createIconifyIcon } from '@vben/icons';
@@ -6,15 +12,10 @@ import { createIconifyIcon } from '@vben/icons';
 import { Drawer, Input, Pagination, Tag } from 'ant-design-vue';
 
 import {
-  MODEL_CATEGORY_LABELS,
   MODALITY_LABELS,
+  MODEL_CATEGORY_LABELS,
   TOKEN_MODELS,
   TOKEN_VENDORS,
-} from '#/mock/portal/token-market';
-import type {
-  Modality,
-  TokenModel,
-  TokenModelCategory,
 } from '#/mock/portal/token-market';
 
 const IconSearch = createIconifyIcon('lucide:search');
@@ -54,10 +55,10 @@ function getVendorLogo(vendorId: number): string {
 }
 
 // 筛选状态
-const selectedVendorId = ref<number | null>(null);
+const selectedVendorId = ref<null | number>(null);
 const selectedInput = ref<Modality | null>(null);
 const selectedOutput = ref<Modality | null>(null);
-const selectedCategory = ref<TokenModelCategory | null>(null);
+const selectedCategory = ref<null | TokenModelCategory>(null);
 const searchQuery = ref('');
 const currentPage = ref(1);
 const pageSize = 12;
@@ -138,7 +139,7 @@ function formatTokenCount(count: number): string {
   return String(count);
 }
 
-function handleVendorClick(vendorId: number | null) {
+function handleVendorClick(vendorId: null | number) {
   selectedVendorId.value =
     selectedVendorId.value === vendorId ? null : vendorId;
   currentPage.value = 1;
@@ -180,7 +181,7 @@ function handlePageChange(page: number) {
 
 // 详情抽屉
 const drawerOpen = ref(false);
-const selectedModel = ref<TokenModel | null>(null);
+const selectedModel = ref<null | TokenModel>(null);
 
 function openDetail(model: TokenModel) {
   selectedModel.value = model;
@@ -266,10 +267,25 @@ const activeFilterTags = computed(() => {
 });
 
 function removeFilterTag(key: string) {
-  if (key === 'vendor') selectedVendorId.value = null;
-  else if (key === 'input') selectedInput.value = null;
-  else if (key === 'output') selectedOutput.value = null;
-  else if (key === 'category') selectedCategory.value = null;
+  switch (key) {
+    case 'category': {
+      selectedCategory.value = null;
+      // No default
+      break;
+    }
+    case 'input': {
+      selectedInput.value = null;
+      break;
+    }
+    case 'output': {
+      selectedOutput.value = null;
+      break;
+    }
+    case 'vendor': {
+      selectedVendorId.value = null;
+      break;
+    }
+  }
   currentPage.value = 1;
 }
 </script>
@@ -435,7 +451,7 @@ function removeFilterTag(key: string) {
                 </span>
                 <span class="price-unit">/M</span>
               </div>
-              <div class="price-divider" />
+              <div class="price-divider"></div>
               <div class="price-col">
                 <span class="price-label">输出</span>
                 <span class="price-amount">

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import type { SpecInfo } from '#/mock/spec';
+import type { UserResourceInfo } from '#/mock/user-resource';
+
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -14,10 +17,11 @@ import {
 } from 'ant-design-vue';
 
 import ListPageLayout from '#/components/business/list-page-layout.vue';
-import { deleteResource as deleteResourceFromMock, MOCK_USER_RESOURCES } from '#/mock/user-resource';
-import type { UserResourceInfo } from '#/mock/user-resource';
 import { specById } from '#/mock/spec';
-import type { SpecInfo } from '#/mock/spec';
+import {
+  deleteResource as deleteResourceFromMock,
+  MOCK_USER_RESOURCES,
+} from '#/mock/user-resource';
 import { showNotify } from '#/utils/notify';
 
 import CreateInstanceDrawer from './CreateInstanceDrawer.vue';
@@ -90,13 +94,18 @@ const columns = [
   { title: '规格', key: 'spec', width: 420 },
   { title: '使用状态', key: 'useStatus', width: 100 },
   { title: '使用情况', key: 'usage', width: 200 },
-  { title: '下单时间', dataIndex: 'purchaseTime', key: 'purchaseTime', width: 160 },
+  {
+    title: '下单时间',
+    dataIndex: 'purchaseTime',
+    key: 'purchaseTime',
+    width: 160,
+  },
   { title: '操作', key: 'action', width: 220, fixed: 'right' as const },
 ];
 
 // === 创建实例抽屉 ===
 const createDrawerOpen = ref(false);
-const selectedResource = ref<UserResourceInfo | null>(null);
+const selectedResource = ref<null | UserResourceInfo>(null);
 
 const openCreateDrawer = (r: UserResourceInfo) => {
   if (r.useStatus === '已占用') return;
@@ -111,7 +120,7 @@ const handleInstanceCreated = () => {
 
 // === 详情抽屉 ===
 const detailDrawerOpen = ref(false);
-const selectedDetailResource = ref<UserResourceInfo | null>(null);
+const selectedDetailResource = ref<null | UserResourceInfo>(null);
 
 const openDetailDrawer = (r: UserResourceInfo) => {
   selectedDetailResource.value = r;
@@ -182,7 +191,13 @@ const rentNewResource = () => {
           </div>
         </template>
         <template v-else-if="column.key === 'useStatus'">
-          <Tag :color="(record as UserResourceInfo).useStatus === '空闲' ? 'default' : 'processing'">
+          <Tag
+            :color="
+              (record as UserResourceInfo).useStatus === '空闲'
+                ? 'default'
+                : 'processing'
+            "
+          >
             {{ (record as UserResourceInfo).useStatus }}
           </Tag>
         </template>
@@ -200,10 +215,17 @@ const rentNewResource = () => {
             >
               创建实例
             </Button>
-            <Button type="link" size="small" @click="openDetailDrawer(record as UserResourceInfo)">
+            <Button
+              type="link"
+              size="small"
+              @click="openDetailDrawer(record as UserResourceInfo)"
+            >
               详情
             </Button>
-            <Tooltip v-if="(record as UserResourceInfo).useStatus === '已占用'" title="已占用的资源无法删除，请先停止实例">
+            <Tooltip
+              v-if="(record as UserResourceInfo).useStatus === '已占用'"
+              title="已占用的资源无法删除，请先停止实例"
+            >
               <Button type="link" size="small" danger disabled>删除</Button>
             </Tooltip>
             <Popconfirm

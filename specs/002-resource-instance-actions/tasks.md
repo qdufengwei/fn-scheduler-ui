@@ -22,9 +22,9 @@
 
 **⚠️ CRITICAL**: 所有用户故事依赖此阶段完成
 
-- [X] T001 在 `apps/web-antd/src/mock/user-resource.ts` 添加 `markResourceInUse(id)` 函数（将资源状态变为「使用中」）
-- [X] T002 在 `apps/web-antd/src/mock/instance.ts` 添加 `createInstanceFromResource(resource)` 函数（根据资源创建实例记录）
-- [X] T003 在 `apps/web-antd/src/mock/user-resource.ts` 添加 `deleteResource(id)` 函数（从列表移除资源）
+- [x] T001 在 `apps/web-antd/src/mock/user-resource.ts` 添加 `markResourceInUse(id)` 函数（将资源状态变为「使用中」）
+- [x] T002 在 `apps/web-antd/src/mock/instance.ts` 添加 `createInstanceFromResource(resource)` 函数（根据资源创建实例记录）
+- [x] T003 在 `apps/web-antd/src/mock/user-resource.ts` 添加 `deleteResource(id)` 函数（从列表移除资源）
 
 **Checkpoint**: Mock 层函数就绪，可开始 UI 层实现
 
@@ -38,12 +38,12 @@
 
 ### Implementation for User Story 1
 
-- [X] T004 [P] [US1] 创建 `apps/web-antd/src/views/computing-service/resource-overview/CreateInstanceDrawer.vue` 抽屉组件
-- [X] T005 [US1] 在抽屉中展示资源规格信息（GPU型号、卡数、显存、CPU、内存，只读）
-- [X] T006 [US1] 在抽屉中添加实例名称输入框（必填）和镜像选择下拉（可选）
-- [X] T007 [US1] 实现「确认创建」逻辑：调用 `markResourceInUse` 和 `createInstanceFromResource`
-- [X] T008 [US1] 创建成功后显示提示并跳转到实例列表页（`router.push('/user-resource/container-instance')`）
-- [X] T009 [US1] 在 `index.vue` 中引入抽屉组件，添加状态控制（`createDrawerOpen`、`selectedResource`）
+- [x] T004 [P] [US1] 创建 `apps/web-antd/src/views/computing-service/resource-overview/CreateInstanceDrawer.vue` 抽屉组件
+- [x] T005 [US1] 在抽屉中展示资源规格信息（GPU型号、卡数、显存、CPU、内存，只读）
+- [x] T006 [US1] 在抽屉中添加实例名称输入框（必填）和镜像选择下拉（可选）
+- [x] T007 [US1] 实现「确认创建」逻辑：调用 `markResourceInUse` 和 `createInstanceFromResource`
+- [x] T008 [US1] 创建成功后显示提示并跳转到实例列表页（`router.push('/user-resource/container-instance')`）
+- [x] T009 [US1] 在 `index.vue` 中引入抽屉组件，添加状态控制（`createDrawerOpen`、`selectedResource`）
 
 **Checkpoint**: 创建实例流程完整可用
 
@@ -57,10 +57,10 @@
 
 ### Implementation for User Story 2
 
-- [X] T010 [P] [US2] 创建 `apps/web-antd/src/views/computing-service/resource-overview/ResourceDetailDrawer.vue` 抽屉组件
-- [X] T011 [US2] 在抽屉中展示字段：资源ID、GPU型号/卡数/显存、CPU/内存、驱动版本、所属集群、使用状态、计费方式、运行时长、购买时间、到期时间
-- [X] T012 [US2] 在 `index.vue` 中引入详情抽屉组件，添加状态控制
-- [X] T013 [US2] 为「详情」按钮添加点击事件，打开抽屉并传入当前资源数据
+- [x] T010 [P] [US2] 创建 `apps/web-antd/src/views/computing-service/resource-overview/ResourceDetailDrawer.vue` 抽屉组件
+- [x] T011 [US2] 在抽屉中展示字段：资源ID、GPU型号/卡数/显存、CPU/内存、驱动版本、所属集群、使用状态、计费方式、运行时长、购买时间、到期时间
+- [x] T012 [US2] 在 `index.vue` 中引入详情抽屉组件，添加状态控制
+- [x] T013 [US2] 为「详情」按钮添加点击事件，打开抽屉并传入当前资源数据
 
 **Checkpoint**: 详情抽屉完整可用
 
@@ -74,9 +74,9 @@
 
 ### Implementation for User Story 3
 
-- [X] T014 [US3] 为「删除」按钮添加 Popconfirm 二次确认（文案：「确认删除该资源？删除后回到市场可售」）
-- [X] T015 [US3] 实现 `deleteResource` 函数调用 mock 层的 `deleteResource(id)` 并更新本地列表
-- [X] T016 [US3] 添加删除成功提示 `showNotify('资源已删除，回到市场可售')`
+- [x] T014 [US3] 为「删除」按钮添加 Popconfirm 二次确认（文案：「确认删除该资源？删除后回到市场可售」）
+- [x] T015 [US3] 实现 `deleteResource` 函数调用 mock 层的 `deleteResource(id)` 并更新本地列表
+- [x] T016 [US3] 添加删除成功提示 `showNotify('资源已删除，回到市场可售')`
 
 **Checkpoint**: 删除资源流程完整可用
 
@@ -86,11 +86,11 @@
 
 **Purpose**: 边缘情况处理和按钮状态控制
 
-- [X] T017 [P] 为「创建实例」按钮添加状态控制：仅空闲状态显示（`v-if="record.useStatus === '空闲'"`）
-- [X] T018 [P] 为「删除」按钮添加状态控制：使用中状态禁用 + Tooltip 提示「使用中的资源无法删除，请先停止实例」
-- [X] T019 [P] 在创建实例抽屉中添加集群离线检查：集群离线时禁用确认按钮并显示提示
-- [X] T020 运行类型检查 `pnpm -F @vben/web-antd run typecheck` 确保 0 错误
-- [X] T021 验证 quickstart.md 中 5 个场景全部通过
+- [x] T017 [P] 为「创建实例」按钮添加状态控制：仅空闲状态显示（`v-if="record.useStatus === '空闲'"`）
+- [x] T018 [P] 为「删除」按钮添加状态控制：使用中状态禁用 + Tooltip 提示「使用中的资源无法删除，请先停止实例」
+- [x] T019 [P] 在创建实例抽屉中添加集群离线检查：集群离线时禁用确认按钮并显示提示
+- [x] T020 运行类型检查 `pnpm -F @vben/web-antd run typecheck` 确保 0 错误
+- [x] T021 验证 quickstart.md 中 5 个场景全部通过
 
 ---
 

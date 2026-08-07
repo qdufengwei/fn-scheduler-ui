@@ -1,28 +1,31 @@
 # UI Contract: BindResourceDrawer
 
-**Date**: 2026-08-07
-**Feature**: 005-bind-platform-resource
+**Date**: 2026-08-07 **Feature**: 005-bind-platform-resource
 
 ## Component Interface
 
 ### Props
 
-| Prop | Type | Required | Default | Description |
-|---|---|---|---|---|
-| open | boolean | Yes | - | Drawer 是否打开 |
-| product | ProductInfo \| null | Yes | - | 当前配置的产品 |
+| Prop    | Type                | Required | Default | Description     |
+| ------- | ------------------- | -------- | ------- | --------------- |
+| open    | boolean             | Yes      | -       | Drawer 是否打开 |
+| product | ProductInfo \| null | Yes      | -       | 当前配置的产品  |
 
 ### Events
 
-| Event | Payload | Description |
-|---|---|---|
+| Event       | Payload | Description                  |
+| ----------- | ------- | ---------------------------- |
 | update:open | boolean | 双向绑定，关闭 Drawer 时触发 |
-| saved | void | 保存成功后触发 |
+| saved       | void    | 保存成功后触发               |
 
 ### v-model
 
 ```vue
-<BindResourceDrawer v-model:open="drawerOpen" :product="currentProduct" @saved="handleSaved" />
+<BindResourceDrawer
+  v-model:open="drawerOpen"
+  :product="currentProduct"
+  @saved="handleSaved"
+/>
 ```
 
 ---
@@ -74,7 +77,7 @@
 ## Table Columns
 
 | 列 | dataIndex | 宽度 | 说明 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 勾选 | - | 40 | rowSelection checkbox |
 | 节点名称 | name | 140 | 节点名称 |
 | IP地址 | ipAddress | 120 | IP 地址 |
@@ -116,7 +119,7 @@
 ## Edge Cases
 
 | 场景 | UI 响应 |
-|---|---|
+| --- | --- |
 | 无匹配节点 | 表格显示空状态 + 提示文案 |
 | 产品为 null | Drawer 不渲染内容，显示加载状态或直接关闭 |
 | 节点被删除 | 下次打开 Drawer 时，已删除节点从列表消失，`boundNodeIds` 中失效 ID 被忽略 |

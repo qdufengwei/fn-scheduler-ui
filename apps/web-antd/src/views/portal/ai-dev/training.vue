@@ -1,6 +1,7 @@
 <script lang="ts" setup>
-import { Result, Button } from 'ant-design-vue';
 import { useRouter } from 'vue-router';
+
+import { Button, Result } from 'ant-design-vue';
 
 const router = useRouter();
 </script>
@@ -9,9 +10,9 @@ const router = useRouter();
   <div class="flex min-h-[60vh] items-center justify-center">
     <Result status="info" title="训练任务" sub-title="功能即将上线，敬请期待">
       <template #extra>
-        <Button type="primary" @click="router.push('/portal/market')"
-          >浏览算力市场</Button
-        >
+        <Button type="primary" @click="router.push('/portal/market')">
+          浏览算力市场
+        </Button>
       </template>
     </Result>
   </div>
