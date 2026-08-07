@@ -195,17 +195,17 @@ export function searchClustersByName(name: string): ClusterInfo[] {
 
 /**
  * 更新集群信息（仅支持修改名称和区域）
+ * 不可变替换：返回新对象并整体替换数组项，便于上层 ref 触发响应式更新。
  */
 export function updateCluster(
   id: number,
   updates: Partial<Pick<ClusterInfo, 'name' | 'region'>>,
 ): ClusterInfo | undefined {
-  const cluster = MOCK_ADMIN_CLUSTERS.find((c) => c.id === id);
-  if (cluster && updates.name) {
-    cluster.name = updates.name;
-  }
-  if (cluster && updates.region) {
-    cluster.region = updates.region;
-  }
-  return cluster;
+  const idx = MOCK_ADMIN_CLUSTERS.findIndex((c) => c.id === id);
+  if (idx === -1) return undefined;
+  const cluster = MOCK_ADMIN_CLUSTERS[idx];
+  if (!cluster) return undefined;
+  const updated: ClusterInfo = { ...cluster, ...updates };
+  MOCK_ADMIN_CLUSTERS[idx] = updated;
+  return updated;
 }

@@ -49,6 +49,7 @@ export function getAvailableGpuSpecOptions(): GpuSpecOption[] {
         status: node.status,
         systemDisk: node.systemDisk,
         totalGpu: node.totalGpu,
+        // 节点层不提供单价（从产品/规格层取），这里固定为 0
         unitPrice: 0,
         usedGpu: node.allocatedGpu,
         value: `${node.id}`,

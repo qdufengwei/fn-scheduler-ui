@@ -149,11 +149,11 @@ const openCreate = () => {
   specDrawerApi.open();
 };
 
-// 选 GPU 型号后自动带出显存
+// 选 GPU 型号后自动带出显存（仅创建模式，避免编辑时覆盖已保存的自定义显存）
 watch(
   () => specForm.value.gpuModel,
   (model) => {
-    if (model) {
+    if (model && !isEdit.value) {
       specForm.value.gpuMemory = memoryOfGpuModel(model);
     }
   },

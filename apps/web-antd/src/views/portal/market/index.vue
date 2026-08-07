@@ -214,6 +214,14 @@ const totalGpuCount = computed(
 const productInfoRows = computed(() => {
   const p = selectedProduct.value;
   if (!p) return [];
+  // 容器有 cpu/memory 数值；裸金属只有 cpuDetail/memoryDetail 字符串
+  const isContainer = selectedProductKind.value === 'container';
+  const cpuValue = isContainer
+    ? `${(p as ContainerProductCard).cpu}核`
+    : (p as BareMetalProductCard).cpuDetail;
+  const memoryValue = isContainer
+    ? `${(p as ContainerProductCard).memory}GB`
+    : (p as BareMetalProductCard).memoryDetail;
   return [
     [
       { label: '产品名称', value: p.productName },
@@ -228,8 +236,8 @@ const productInfoRows = computed(() => {
       { label: '显存', value: p.gpuMemory },
     ],
     [
-      { label: 'CPU', value: `${(p as any).cpu ?? 0}核` },
-      { label: '内存', value: `${(p as any).memory ?? 0}GB` },
+      { label: 'CPU', value: cpuValue },
+      { label: '内存', value: memoryValue },
     ],
     [
       { label: '系统盘', value: p.systemDisk },
@@ -252,8 +260,8 @@ const billingInfoRows = computed(() => {
         { label: '总显存', value: p.gpuMemory },
       ],
       [
-        { label: '总CPU', value: `${(p as any).cpu ?? 0}核` },
-        { label: '总内存', value: `${(p as any).memory ?? 0}GB` },
+        { label: '总CPU', value: `${(p as ContainerProductCard).cpu}核` },
+        { label: '总内存', value: `${(p as ContainerProductCard).memory}GB` },
       ],
       [
         { label: '系统盘', value: p.systemDisk },
@@ -272,8 +280,8 @@ const billingInfoRows = computed(() => {
       { label: '显存', value: p.gpuMemory },
     ],
     [
-      { label: 'CPU', value: `${(p as any).cpu ?? 0}核` },
-      { label: '内存', value: `${(p as any).memory ?? 0}GB` },
+      { label: 'CPU', value: (p as BareMetalProductCard).cpuDetail },
+      { label: '内存', value: (p as BareMetalProductCard).memoryDetail },
     ],
     [
       { label: '系统盘', value: p.systemDisk },
@@ -370,16 +378,24 @@ function confirmPurchase() {
     });
     nodes.value = updatedNodes;
 
+    // 容量不足防御：实际分配套数不足时中止购买，避免订单数据与资源不一致
+    const allocatedSets = sets - remainingSets;
+    if (allocatedSets <= 0) {
+      message.warning('可用容量不足，无法购买');
+      return;
+    }
+    const actualSets = allocatedSets;
+
     const order: OrderInfo = {
       id: genOrderId(),
       specId: spec.id,
       specName: spec.name,
       gpuModel: spec.gpuModel,
       mode: spec.mode,
-      sets,
+      sets: actualSets,
       gpuCount: spec.gpuCount,
       billingMode,
-      totalPrice: unitPrice.value * sets,
+      totalPrice: unitPrice.value * actualSets,
       allocationType,
       purchaseTime: new Date().toLocaleString('zh-CN'),
       expireTime: expireTimeFor(billingMode),
@@ -396,7 +412,7 @@ function confirmPurchase() {
       gpuModel: spec.gpuModel,
       clusterId: clusterByName(cp.cluster)?.id ?? 0,
       nodeIds,
-      gpuCount: spec.gpuCount * sets,
+      gpuCount: spec.gpuCount * actualSets,
       cpu: spec.cpu,
       memory: spec.memory,
       billingMode,
@@ -407,7 +423,7 @@ function confirmPurchase() {
       username: 'test01',
     };
     pushUserResource(resource);
-    message.success(`购买成功：${spec.name} × ${sets} 套`);
+    message.success(`购买成功：${spec.name} × ${actualSets} 套`);
   } else {
     const bp = p as BareMetalProductCard;
     const spec = MOCK_SPECS.find((s) => s.id === bp.specId);

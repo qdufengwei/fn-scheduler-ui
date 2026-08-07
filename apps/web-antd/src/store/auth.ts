@@ -13,6 +13,18 @@ import { defineStore } from 'pinia';
 import { getAccessCodesApi, getUserInfoApi, loginApi } from '#/api';
 import { $t } from '#/locales';
 
+/**
+ * 安全解码 URI：遇到畸形百分号（如 %zz）不抛错，直接返回原字符串
+ * 用于登录回调 redirect query，防止 URIError 中断登录流程
+ */
+function safeDecodeUri(uri: string): string {
+  try {
+    return decodeURIComponent(uri);
+  } catch {
+    return uri;
+  }
+}
+
 export const useAuthStore = defineStore('auth', () => {
   const accessStore = useAccessStore();
   const userStore = useUserStore();
@@ -74,9 +86,10 @@ export const useAuthStore = defineStore('auth', () => {
           const intended = intendedRedirect.value;
           // 用完即清，避免残留
           intendedRedirect.value = '';
+          // 防御畸形 URL（如 %zz）导致 decodeURIComponent 抛 URIError 中断登录流程
           const redirectPath =
             typeof redirectQuery === 'string' && redirectQuery
-              ? decodeURIComponent(redirectQuery)
+              ? safeDecodeUri(redirectQuery)
               : intended ||
                 userInfo.homePath ||
                 preferences.app.defaultHomePath;

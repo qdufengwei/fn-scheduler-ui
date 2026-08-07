@@ -331,12 +331,12 @@ const openMigDrawer = (record: UserResource, node?: NodeResource) => {
 
 const closeMigConfig = (record: UserResource, node?: NodeResource) => {
   if (node) {
-    node.migConfig = 'Whole GPU';
+    record.nodes = record.nodes.map((n) =>
+      n.id === node.id ? { ...n, migConfig: 'Whole GPU' } : n,
+    );
     message.success(`已成功关闭并重置节点 ${node.nodeName} 的 MIG 配置`);
   } else {
-    record.nodes.forEach((n) => {
-      n.migConfig = 'Whole GPU';
-    });
+    record.nodes = record.nodes.map((n) => ({ ...n, migConfig: 'Whole GPU' }));
     message.success(`已成功关闭该实例所有节点的 MIG 配置`);
   }
 };
@@ -530,7 +530,13 @@ const handleSaveMig = () => {
                 }}</span>
               </span>
               <span class="text-xs text-slate-400">
-                {{ record.sets }} 套 × {{ record.gpuCount / record.sets }} 卡
+                {{ record.sets }} 套 ×
+                {{
+                  record.sets > 0
+                    ? Math.floor(record.gpuCount / record.sets)
+                    : 0
+                }}
+                卡
               </span>
             </div>
           </template>

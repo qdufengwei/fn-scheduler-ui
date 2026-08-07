@@ -73,7 +73,7 @@ const columns = [
   { title: '操作', key: 'action', width: 72 },
 ];
 
-function handleChange(value: any) {
+function handleChange(value: string | undefined) {
   const nextValue = value === undefined ? undefined : String(value);
   emit('update:modelValue', nextValue);
   emit('selectedChange', findGpuSpecOption(nextValue));

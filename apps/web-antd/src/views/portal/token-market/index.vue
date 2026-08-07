@@ -5,7 +5,7 @@ import type {
   TokenModelCategory,
 } from '#/mock/portal/token-market';
 
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import { createIconifyIcon } from '@vben/icons';
 
@@ -161,10 +161,10 @@ function handleCategoryClick(category: TokenModelCategory) {
   currentPage.value = 1;
 }
 
-function handleSearch(value: string) {
-  searchQuery.value = value;
+// 搜索框输入变化时重置页码（v-model 自动更新 searchQuery）
+watch(searchQuery, () => {
   currentPage.value = 1;
-}
+});
 
 function handleClearFilter() {
   selectedVendorId.value = null;
@@ -366,12 +366,10 @@ function removeFilterTag(key: string) {
       <main class="page-content">
         <div class="content-toolbar">
           <Input
-            :value="searchQuery"
+            v-model:value="searchQuery"
             placeholder="搜索模型名称、厂商或描述..."
             allow-clear
             class="content-search-input"
-            @change="(e: any) => handleSearch(e.target.value || '')"
-            @press-enter="(e: any) => handleSearch(e.target.value || '')"
           >
             <template #prefix>
               <IconSearch class="search-icon" />

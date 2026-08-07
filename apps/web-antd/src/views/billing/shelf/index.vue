@@ -98,6 +98,7 @@ const toggleOnShelf = (record: ProductInfo, checked: boolean) => {
     return;
   }
   if (!checked) {
+    // 取消上架由 Popconfirm + confirmOffShelf 处理，这里不重复逻辑
     return;
   }
   const idx = rows.value.findIndex((r) => r.productCode === record.productCode);
@@ -126,7 +127,7 @@ const [PriceConfigDrawer, priceDrawerApi] = useVbenDrawer({
 
 const openPriceConfig = (record: ProductInfo) => {
   priceForm.value = { ...record };
-  const spec = specOf(record as ProductInfo);
+  const spec = specOf(record);
   const isWhole = spec?.mode === '整机';
   priceRows.value = [];
   if (!isWhole && record.price.hourly !== undefined) {
@@ -138,7 +139,7 @@ const openPriceConfig = (record: ProductInfo) => {
   }
   if (record.price.monthly !== undefined) {
     priceRows.value.push({
-      billingMode: isWhole ? '包月' : '包月',
+      billingMode: '包月',
       price: record.price.monthly,
       unit: '元/月',
     });

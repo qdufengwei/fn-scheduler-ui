@@ -2,6 +2,7 @@
 import type { ClusterInfo } from '#/mock/types';
 
 import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { RotateCw } from '@vben/icons';
@@ -18,7 +19,9 @@ import {
 } from 'ant-design-vue';
 
 import ListPageLayout from '#/components/business/list-page-layout.vue';
-import { getClusters, updateCluster } from '#/mock/admin-cluster';
+import { MOCK_ADMIN_CLUSTERS, updateCluster } from '#/mock/admin-cluster';
+
+const router = useRouter();
 
 // 状态标签颜色映射
 const STATUS_CONFIG: Record<string, { color: string; text: string }> = {
@@ -32,6 +35,9 @@ const keyword = ref('');
 const currentPage = ref(1);
 const pageSize = ref(10);
 
+// 本地可变副本：编辑/刷新后整体重新赋值，触发响应式更新
+const rows = ref([...MOCK_ADMIN_CLUSTERS]);
+
 // 编辑表单状态
 const editForm = ref({
   id: 0,
@@ -39,14 +45,13 @@ const editForm = ref({
   region: '',
 });
 
-// 获取集群列表（包含搜索过滤）
+// 获取集群列表（包含搜索过滤）——从本地 rows 派生，编辑后重新赋值 rows 即可刷新
 const filteredData = computed(() => {
-  const result = getClusters({
-    page: 1,
-    pageSize: 999,
-    search: keyword.value,
-  });
-  return result.data;
+  const search = keyword.value.trim().toLowerCase();
+  if (!search) return rows.value;
+  return rows.value.filter((cluster) =>
+    cluster.name.toLowerCase().includes(search),
+  );
 });
 
 // 分页后的数据
@@ -70,16 +75,19 @@ const resetFilters = () => {
   currentPage.value = 1;
 };
 
-// 刷新数据
+// 刷新数据：从 mock 重新拉取最新数据整体替换
 const handleRefresh = () => {
-  // Mock 数据，通过触发重新计算来刷新
-  void currentPage.value;
+  rows.value = [...MOCK_ADMIN_CLUSTERS];
+  keyword.value = '';
+  currentPage.value = 1;
 };
 
-// 跳转到节点管理页面
+// 跳转到节点管理页面（走 Vue Router，兼容 history/hash 模式）
 const handleViewNodes = (record: ClusterInfo) => {
-  // 跳转到集群资源 - 节点管理页面
-  window.location.href = `#/cluster-resource/node?clusterId=${record.id}`;
+  router.push({
+    path: '/cluster-resource/node',
+    query: { clusterId: String(record.id) },
+  });
 };
 
 // 保存编辑
@@ -88,12 +96,14 @@ const handleSave = () => {
     return;
   }
 
-  // 更新 Mock 数据
+  // 更新 Mock 数据（不可变替换）
   updateCluster(editForm.value.id, {
     name: editForm.value.name,
     region: editForm.value.region,
   });
 
+  // 重新拉取数据，触发表格刷新
+  rows.value = [...MOCK_ADMIN_CLUSTERS];
   closeDrawer();
 };
 
