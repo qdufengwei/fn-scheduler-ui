@@ -21,13 +21,22 @@ const routes: RouteRecordRaw[] = [
         path: '/billing/revenue',
       },
       {
-        component: () => import('#/views/billing/pricing/index.vue'),
+        component: () => import('#/views/billing/spec/index.vue'),
         meta: {
-          icon: 'lucide:tag',
-          title: '商品定价',
+          icon: 'lucide:layout-template',
+          title: '规格管理',
         },
-        name: 'Pricing',
-        path: '/billing/pricing',
+        name: 'BillingSpec',
+        path: '/billing/spec',
+      },
+      {
+        component: () => import('#/views/billing/shelf/index.vue'),
+        meta: {
+          icon: 'lucide:package',
+          title: '产品货架',
+        },
+        name: 'BillingShelf',
+        path: '/billing/shelf',
       },
       {
         component: () => import('#/views/billing/records/index.vue'),

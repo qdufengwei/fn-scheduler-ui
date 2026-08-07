@@ -11,16 +11,23 @@ import {
   Radio,
   InputNumber,
   Divider,
+  message,
+  Popconfirm,
 } from 'ant-design-vue';
 import { createIconifyIcon } from '@vben/icons';
 import { useRoute } from 'vue-router';
-import type { ContainerProduct } from '#/mock/portal/market';
 
+import { MOCK_NODES } from '#/mock/node';
+import { MOCK_SPECS } from '#/mock/spec';
+import { MOCK_ORDERS } from '#/mock/order';
+import type { OrderInfo, PurchaseAllocationType } from '#/mock/order';
 import {
-  CONTAINER_PRODUCTS,
-  BARE_METAL_PRODUCTS,
-  CONTAINER_FILTER_OPTIONS,
-  BARE_METAL_FILTER_OPTIONS,
+  buildContainerProducts,
+  buildBareMetalProducts,
+  buildContainerFilterOptions,
+  buildBareMetalFilterOptions,
+  type ContainerProductCard,
+  type BareMetalProductCard,
 } from '#/mock/portal/market';
 
 const IconGpu = createIconifyIcon('lucide:cpu');
@@ -37,6 +44,24 @@ const IconBuy = createIconifyIcon('lucide:shopping-cart');
 const IconSearch = createIconifyIcon('lucide:search');
 
 const route = useRoute();
+
+// 可变数据源：节点和订单可被购买操作修改，用 ref 包裹以便 computed 响应式刷新
+const nodes = ref([...MOCK_NODES]);
+const orders = ref<OrderInfo[]>([...MOCK_ORDERS]);
+
+// === 聚合产品（依赖 nodes，购买后自动刷新可用数量） ===
+const containerProducts = computed(() =>
+  buildContainerProducts(undefined, nodes.value),
+);
+const bareMetalProducts = computed(() =>
+  buildBareMetalProducts(undefined, nodes.value),
+);
+const containerFilterOptions = computed(() =>
+  buildContainerFilterOptions(undefined, nodes.value),
+);
+const bareMetalFilterOptions = computed(() =>
+  buildBareMetalFilterOptions(undefined, nodes.value),
+);
 
 // === Tab 状态 ===
 const activeTab = ref<'container' | 'bare-metal'>('container');
@@ -57,16 +82,16 @@ watch(
 // === 容器筛选状态 ===
 const containerFilters = ref({
   billingModes: [] as string[],
-  zones: [] as string[],
+  clusters: [] as string[],
   gpuModels: [] as string[],
-  gpuModes: [] as string[],
+  modes: [] as string[],
   gpuCounts: [] as string[],
 });
 
 // === 裸金属筛选状态 ===
 const bareMetalFilters = ref({
   billingModes: [] as string[],
-  zones: [] as string[],
+  clusters: [] as string[],
   gpuModels: [] as string[],
   gpuCounts: [] as string[],
   cpuModels: [] as string[],
@@ -81,17 +106,17 @@ const bareMetalPageSize = ref(9);
 
 // === 容器筛选逻辑 ===
 const filteredContainerProducts = computed(() => {
-  return CONTAINER_PRODUCTS.filter((p) => {
+  return containerProducts.value.filter((p) => {
     const f = containerFilters.value;
     if (
       f.billingModes.length > 0 &&
       !f.billingModes.some((m) => p.billingModes.includes(m as any))
     )
       return false;
-    if (f.zones.length > 0 && !f.zones.includes(p.zone)) return false;
+    if (f.clusters.length > 0 && !f.clusters.includes(p.cluster)) return false;
     if (f.gpuModels.length > 0 && !f.gpuModels.includes(p.gpuModel))
       return false;
-    if (f.gpuModes.length > 0 && !f.gpuModes.includes(p.gpuMode)) return false;
+    if (f.modes.length > 0 && !f.modes.includes(p.mode)) return false;
     if (f.gpuCounts.length > 0 && !f.gpuCounts.includes(String(p.gpuCount)))
       return false;
     return true;
@@ -108,14 +133,14 @@ const pagedContainerProducts = computed(() => {
 
 // === 裸金属筛选逻辑 ===
 const filteredBareMetalProducts = computed(() => {
-  return BARE_METAL_PRODUCTS.filter((p) => {
+  return bareMetalProducts.value.filter((p) => {
     const f = bareMetalFilters.value;
     if (
       f.billingModes.length > 0 &&
       !f.billingModes.some((m) => p.billingModes.includes(m as any))
     )
       return false;
-    if (f.zones.length > 0 && !f.zones.includes(p.zone)) return false;
+    if (f.clusters.length > 0 && !f.clusters.includes(p.cluster)) return false;
     if (f.gpuModels.length > 0 && !f.gpuModels.includes(p.gpuModel))
       return false;
     if (f.gpuCounts.length > 0 && !f.gpuCounts.includes(String(p.gpuCount)))
@@ -139,17 +164,25 @@ const pagedBareMetalProducts = computed(() => {
   );
 });
 
-// === 详情弹窗 ===
+// === 详情抽屉 ===
 const drawerOpen = ref(false);
-const selectedProduct = ref<ContainerProduct | null>(null);
-const selectedBillingMode = ref<'按量计费' | '包月' | '包年'>('按量计费');
-const purchaseCardCount = ref(1);
+const selectedProduct = ref<ContainerProductCard | BareMetalProductCard | null>(null);
+const selectedProductKind = ref<'container' | 'bare-metal'>('container');
+const selectedBillingMode = ref<'按量' | '包月' | '包年'>('按量');
 const purchaseSetCount = ref(1);
 
-function openContainerDetail(product: ContainerProduct) {
+function openContainerDetail(product: ContainerProductCard) {
   selectedProduct.value = product;
-  selectedBillingMode.value = '按量计费';
-  purchaseCardCount.value = 1;
+  selectedProductKind.value = 'container';
+  selectedBillingMode.value = '按量';
+  purchaseSetCount.value = 1;
+  drawerOpen.value = true;
+}
+
+function openBareMetalDetail(product: BareMetalProductCard) {
+  selectedProduct.value = product;
+  selectedProductKind.value = 'bare-metal';
+  selectedBillingMode.value = '包月';
   purchaseSetCount.value = 1;
   drawerOpen.value = true;
 }
@@ -158,6 +191,16 @@ function closeDrawer() {
   drawerOpen.value = false;
   selectedProduct.value = null;
 }
+
+// 当前选中产品的规格卡数（容器按规格，裸金属=节点总卡数）
+const currentGpuCount = computed(() => {
+  const p = selectedProduct.value;
+  if (!p) return 0;
+  return p.gpuCount;
+});
+
+// 容器：购买总卡数 = 规格卡数 × 套数
+const totalGpuCount = computed(() => currentGpuCount.value * purchaseSetCount.value);
 
 const productInfoRows = computed(() => {
   const p = selectedProduct.value;
@@ -168,7 +211,7 @@ const productInfoRows = computed(() => {
       { label: '产品ID', value: p.id },
     ],
     [
-      { label: '区域', value: p.zone },
+      { label: '区域', value: p.cluster },
       { label: 'GPU型号', value: p.gpuModel },
     ],
     [
@@ -176,8 +219,8 @@ const productInfoRows = computed(() => {
       { label: '显存', value: p.gpuMemory },
     ],
     [
-      { label: 'CPU', value: p.cpu },
-      { label: '内存', value: p.memory },
+      { label: 'CPU', value: `${(p as any).cpu ?? 0}核` },
+      { label: '内存', value: `${(p as any).memory ?? 0}GB` },
     ],
     [
       { label: '系统盘', value: p.systemDisk },
@@ -189,18 +232,39 @@ const productInfoRows = computed(() => {
 const billingInfoRows = computed(() => {
   const p = selectedProduct.value;
   if (!p) return [];
+  if (selectedProductKind.value === 'container') {
+    return [
+      [
+        { label: 'GPU型号', value: p.gpuModel },
+        { label: '区域', value: p.cluster },
+      ],
+      [
+        { label: 'GPU总数', value: String(totalGpuCount.value) },
+        { label: '总显存', value: p.gpuMemory },
+      ],
+      [
+        { label: '总CPU', value: `${(p as any).cpu ?? 0}核` },
+        { label: '总内存', value: `${(p as any).memory ?? 0}GB` },
+      ],
+      [
+        { label: '系统盘', value: p.systemDisk },
+        { label: '数据盘', value: p.dataDisk },
+      ],
+    ];
+  }
+  // 裸金属
   return [
     [
       { label: 'GPU型号', value: p.gpuModel },
-      { label: '区域', value: p.zone },
+      { label: '区域', value: p.cluster },
     ],
     [
-      { label: 'GPU总数', value: String(purchaseCardCount.value) },
-      { label: '总显存', value: p.gpuMemory },
+      { label: 'GPU数量', value: String(p.gpuCount) },
+      { label: '显存', value: p.gpuMemory },
     ],
     [
-      { label: '总CPU', value: p.cpu },
-      { label: '总内存', value: p.memory },
+      { label: 'CPU', value: `${(p as any).cpu ?? 0}核` },
+      { label: '内存', value: `${(p as any).memory ?? 0}GB` },
     ],
     [
       { label: '系统盘', value: p.systemDisk },
@@ -212,13 +276,17 @@ const billingInfoRows = computed(() => {
 const unitPrice = computed(() => {
   const p = selectedProduct.value;
   if (!p) return 0;
-  if (selectedBillingMode.value === '按量计费') return p.hourlyPrice;
+  if (selectedBillingMode.value === '按量') {
+    return selectedProductKind.value === 'container'
+      ? (p as ContainerProductCard).hourlyPrice
+      : 0;
+  }
   if (selectedBillingMode.value === '包月') return p.monthlyPrice;
   return p.yearlyPrice;
 });
 
 const priceUnit = computed(() => {
-  if (selectedBillingMode.value === '按量计费') return '/小时';
+  if (selectedBillingMode.value === '按量') return '/小时';
   if (selectedBillingMode.value === '包月') return '/月';
   return '/年';
 });
@@ -226,6 +294,127 @@ const priceUnit = computed(() => {
 const totalPrice = computed(() => {
   return unitPrice.value * purchaseSetCount.value;
 });
+
+// === 购买逻辑 ===
+function genOrderId(): string {
+  const ts = new Date()
+    .toLocaleString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+    .replace(/[/\-: ]/g, '');
+  return `ORD-${ts}`;
+}
+
+function expireTimeFor(mode: '按量' | '包月' | '包年'): string {
+  if (mode === '按量') return '-';
+  const now = new Date();
+  if (mode === '包月') now.setMonth(now.getMonth() + 1);
+  else now.setFullYear(now.getFullYear() + 1);
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} 00:00:00`;
+}
+
+function confirmPurchase() {
+  const p = selectedProduct.value;
+  if (!p) return;
+  const sets = purchaseSetCount.value;
+  const billingMode = selectedBillingMode.value;
+
+  if (selectedProductKind.value === 'container') {
+    const cp = p as ContainerProductCard;
+    const spec = MOCK_SPECS.find((s) => s.id === cp.specId);
+    if (!spec) return;
+    const allocationType: PurchaseAllocationType =
+      spec.mode === '共享' ? 'vGPU购买' : '弹性购买';
+    // 在该区域找到匹配节点，按套数扣减 allocatedGpu（每套扣 spec.gpuCount 张卡）
+    const matchedNodes = nodes.value.filter(
+      (n) =>
+        n.resourceType === '容器' &&
+        n.status === '就绪' &&
+        n.isOnline &&
+        n.allocationType !== '整机分配' &&
+        n.allocationType !== '整机购买',
+    );
+    const cardPerSet = spec.gpuCount;
+    const nodeIds: number[] = [];
+    let remainingSets = sets;
+    const updatedNodes = nodes.value.map((n) => {
+      if (!matchedNodes.includes(n) || remainingSets <= 0) return n;
+      const canTake = Math.floor(
+        Math.max(0, n.totalGpu - n.allocatedGpu) / cardPerSet,
+      );
+      if (canTake <= 0) return n;
+      const take = Math.min(canTake, remainingSets);
+      remainingSets -= take;
+      nodeIds.push(n.id);
+      return {
+        ...n,
+        allocatedGpu: n.allocatedGpu + take * cardPerSet,
+        allocationType,
+      };
+    });
+    nodes.value = updatedNodes;
+
+    const order: OrderInfo = {
+      id: genOrderId(),
+      specId: spec.id,
+      specName: spec.name,
+      gpuModel: spec.gpuModel,
+      mode: spec.mode,
+      sets,
+      gpuCount: spec.gpuCount,
+      billingMode,
+      totalPrice: unitPrice.value * sets,
+      allocationType,
+      purchaseTime: new Date().toLocaleString('zh-CN'),
+      expireTime: expireTimeFor(billingMode),
+      resourceStatus: '使用中',
+      username: 'test01',
+      nodeIds,
+    };
+    orders.value = [...orders.value, order];
+    message.success(`购买成功：${spec.name} × ${sets} 套`);
+  } else {
+    const bp = p as BareMetalProductCard;
+    const spec = MOCK_SPECS.find((s) => s.id === bp.specId);
+    if (!spec) return;
+    // 裸金属：整机购买，占满节点
+    nodes.value = nodes.value.map((n) =>
+      n.id === bp.nodeId
+        ? {
+            ...n,
+            allocatedGpu: n.totalGpu,
+            allocationType: '整机购买' as const,
+          }
+        : n,
+    );
+    const order: OrderInfo = {
+      id: genOrderId(),
+      specId: spec.id,
+      specName: spec.name,
+      gpuModel: spec.gpuModel,
+      mode: '整机',
+      sets: 1,
+      gpuCount: spec.gpuCount,
+      billingMode,
+      totalPrice: unitPrice.value,
+      allocationType: '整机购买',
+      purchaseTime: new Date().toLocaleString('zh-CN'),
+      expireTime: expireTimeFor(billingMode),
+      resourceStatus: '使用中',
+      username: 'test01',
+      nodeIds: [bp.nodeId],
+    };
+    orders.value = [...orders.value, order];
+    message.success(`租用成功：${bp.productName}`);
+  }
+
+  closeDrawer();
+}
 
 // === 全选逻辑 ===
 function handleContainerCheckAll(
@@ -286,14 +475,14 @@ function isBareMetalAllChecked(
             :checked="
               isContainerAllChecked(
                 'billingModes',
-                CONTAINER_FILTER_OPTIONS.billingModes,
+                containerFilterOptions.billingModes,
               )
             "
             @change="
               (e: any) =>
                 handleContainerCheckAll(
                   'billingModes',
-                  CONTAINER_FILTER_OPTIONS.billingModes,
+                  containerFilterOptions.billingModes,
                   e,
                 )
             "
@@ -301,7 +490,7 @@ function isBareMetalAllChecked(
           >
           <Checkbox.Group v-model:value="containerFilters.billingModes">
             <Checkbox
-              v-for="item in CONTAINER_FILTER_OPTIONS.billingModes"
+              v-for="item in containerFilterOptions.billingModes"
               :key="item"
               :value="item"
               >{{ item }}</Checkbox
@@ -314,21 +503,21 @@ function isBareMetalAllChecked(
           <span class="filter-label">选择区域:</span>
           <Checkbox
             :checked="
-              isContainerAllChecked('zones', CONTAINER_FILTER_OPTIONS.zones)
+              isContainerAllChecked('clusters', containerFilterOptions.clusters)
             "
             @change="
               (e: any) =>
                 handleContainerCheckAll(
-                  'zones',
-                  CONTAINER_FILTER_OPTIONS.zones,
+                  'clusters',
+                  containerFilterOptions.clusters,
                   e,
                 )
             "
             >全选</Checkbox
           >
-          <Checkbox.Group v-model:value="containerFilters.zones">
+          <Checkbox.Group v-model:value="containerFilters.clusters">
             <Checkbox
-              v-for="item in CONTAINER_FILTER_OPTIONS.zones"
+              v-for="item in containerFilterOptions.clusters"
               :key="item"
               :value="item"
               >{{ item }}</Checkbox
@@ -343,14 +532,14 @@ function isBareMetalAllChecked(
             :checked="
               isContainerAllChecked(
                 'gpuModels',
-                CONTAINER_FILTER_OPTIONS.gpuModels,
+                containerFilterOptions.gpuModels,
               )
             "
             @change="
               (e: any) =>
                 handleContainerCheckAll(
                   'gpuModels',
-                  CONTAINER_FILTER_OPTIONS.gpuModels,
+                  containerFilterOptions.gpuModels,
                   e,
                 )
             "
@@ -358,7 +547,7 @@ function isBareMetalAllChecked(
           >
           <Checkbox.Group v-model:value="containerFilters.gpuModels">
             <Checkbox
-              v-for="item in CONTAINER_FILTER_OPTIONS.gpuModels"
+              v-for="item in containerFilterOptions.gpuModels"
               :key="item"
               :value="item"
               >{{ item }}</Checkbox
@@ -371,24 +560,21 @@ function isBareMetalAllChecked(
           <span class="filter-label">GPU模式:</span>
           <Checkbox
             :checked="
-              isContainerAllChecked(
-                'gpuModes',
-                CONTAINER_FILTER_OPTIONS.gpuModes,
-              )
+              isContainerAllChecked('modes', containerFilterOptions.modes)
             "
             @change="
               (e: any) =>
                 handleContainerCheckAll(
-                  'gpuModes',
-                  CONTAINER_FILTER_OPTIONS.gpuModes,
+                  'modes',
+                  containerFilterOptions.modes,
                   e,
                 )
             "
             >全选</Checkbox
           >
-          <Checkbox.Group v-model:value="containerFilters.gpuModes">
+          <Checkbox.Group v-model:value="containerFilters.modes">
             <Checkbox
-              v-for="item in CONTAINER_FILTER_OPTIONS.gpuModes"
+              v-for="item in containerFilterOptions.modes"
               :key="item"
               :value="item"
               >{{ item }}</Checkbox
@@ -403,14 +589,14 @@ function isBareMetalAllChecked(
             :checked="
               isContainerAllChecked(
                 'gpuCounts',
-                CONTAINER_FILTER_OPTIONS.gpuCounts,
+                containerFilterOptions.gpuCounts,
               )
             "
             @change="
               (e: any) =>
                 handleContainerCheckAll(
                   'gpuCounts',
-                  CONTAINER_FILTER_OPTIONS.gpuCounts,
+                  containerFilterOptions.gpuCounts,
                   e,
                 )
             "
@@ -418,7 +604,7 @@ function isBareMetalAllChecked(
           >
           <Checkbox.Group v-model:value="containerFilters.gpuCounts">
             <Checkbox
-              v-for="item in CONTAINER_FILTER_OPTIONS.gpuCounts"
+              v-for="item in containerFilterOptions.gpuCounts"
               :key="item"
               :value="item"
               >{{ item }}</Checkbox
@@ -440,7 +626,7 @@ function isBareMetalAllChecked(
           </h3>
           <div class="card-tags">
             <Tag color="blue"
-              ><IconMapPin class="tag-icon" />{{ product.zone }}</Tag
+              ><IconMapPin class="tag-icon" />{{ product.cluster }}</Tag
             >
             <Tag><IconLink class="tag-icon" />{{ product.interconnect }}</Tag>
           </div>
@@ -455,6 +641,11 @@ function isBareMetalAllChecked(
             <div class="spec-grid">
               <div class="spec-item">
                 <IconGpu class="spec-icon" /><span class="spec-label"
+                  >GPU卡数：</span
+                ><span class="spec-value">{{ product.gpuCount }}卡</span>
+              </div>
+              <div class="spec-item">
+                <IconGpu class="spec-icon" /><span class="spec-label"
                   >显存：</span
                 ><span class="spec-value">{{ product.gpuMemory }}</span>
               </div>
@@ -466,12 +657,12 @@ function isBareMetalAllChecked(
               <div class="spec-item">
                 <IconGpu class="spec-icon" /><span class="spec-label"
                   >CPU：</span
-                ><span class="spec-value">{{ product.cpu }}</span>
+                ><span class="spec-value">{{ product.cpu }}核</span>
               </div>
               <div class="spec-item">
                 <IconMemory class="spec-icon" /><span class="spec-label"
                   >内存：</span
-                ><span class="spec-value">{{ product.memory }}</span>
+                ><span class="spec-value">{{ product.memory }}GB</span>
               </div>
               <div class="spec-item">
                 <IconDisk class="spec-icon" /><span class="spec-label"
@@ -527,14 +718,14 @@ function isBareMetalAllChecked(
             :checked="
               isBareMetalAllChecked(
                 'billingModes',
-                BARE_METAL_FILTER_OPTIONS.billingModes,
+                bareMetalFilterOptions.billingModes,
               )
             "
             @change="
               (e: any) =>
                 handleBareMetalCheckAll(
                   'billingModes',
-                  BARE_METAL_FILTER_OPTIONS.billingModes,
+                  bareMetalFilterOptions.billingModes,
                   e,
                 )
             "
@@ -542,7 +733,7 @@ function isBareMetalAllChecked(
           >
           <Checkbox.Group v-model:value="bareMetalFilters.billingModes">
             <Checkbox
-              v-for="item in BARE_METAL_FILTER_OPTIONS.billingModes"
+              v-for="item in bareMetalFilterOptions.billingModes"
               :key="item"
               :value="item"
               >{{ item }}</Checkbox
@@ -555,21 +746,21 @@ function isBareMetalAllChecked(
           <span class="filter-label">选择区域:</span>
           <Checkbox
             :checked="
-              isBareMetalAllChecked('zones', BARE_METAL_FILTER_OPTIONS.zones)
+              isBareMetalAllChecked('clusters', bareMetalFilterOptions.clusters)
             "
             @change="
               (e: any) =>
                 handleBareMetalCheckAll(
-                  'zones',
-                  BARE_METAL_FILTER_OPTIONS.zones,
+                  'clusters',
+                  bareMetalFilterOptions.clusters,
                   e,
                 )
             "
             >全选</Checkbox
           >
-          <Checkbox.Group v-model:value="bareMetalFilters.zones">
+          <Checkbox.Group v-model:value="bareMetalFilters.clusters">
             <Checkbox
-              v-for="item in BARE_METAL_FILTER_OPTIONS.zones"
+              v-for="item in bareMetalFilterOptions.clusters"
               :key="item"
               :value="item"
               >{{ item }}</Checkbox
@@ -584,14 +775,14 @@ function isBareMetalAllChecked(
             :checked="
               isBareMetalAllChecked(
                 'gpuModels',
-                BARE_METAL_FILTER_OPTIONS.gpuModels,
+                bareMetalFilterOptions.gpuModels,
               )
             "
             @change="
               (e: any) =>
                 handleBareMetalCheckAll(
                   'gpuModels',
-                  BARE_METAL_FILTER_OPTIONS.gpuModels,
+                  bareMetalFilterOptions.gpuModels,
                   e,
                 )
             "
@@ -599,7 +790,7 @@ function isBareMetalAllChecked(
           >
           <Checkbox.Group v-model:value="bareMetalFilters.gpuModels">
             <Checkbox
-              v-for="item in BARE_METAL_FILTER_OPTIONS.gpuModels"
+              v-for="item in bareMetalFilterOptions.gpuModels"
               :key="item"
               :value="item"
               >{{ item }}</Checkbox
@@ -614,14 +805,14 @@ function isBareMetalAllChecked(
             :checked="
               isBareMetalAllChecked(
                 'gpuCounts',
-                BARE_METAL_FILTER_OPTIONS.gpuCounts,
+                bareMetalFilterOptions.gpuCounts,
               )
             "
             @change="
               (e: any) =>
                 handleBareMetalCheckAll(
                   'gpuCounts',
-                  BARE_METAL_FILTER_OPTIONS.gpuCounts,
+                  bareMetalFilterOptions.gpuCounts,
                   e,
                 )
             "
@@ -629,7 +820,7 @@ function isBareMetalAllChecked(
           >
           <Checkbox.Group v-model:value="bareMetalFilters.gpuCounts">
             <Checkbox
-              v-for="item in BARE_METAL_FILTER_OPTIONS.gpuCounts"
+              v-for="item in bareMetalFilterOptions.gpuCounts"
               :key="item"
               :value="item"
               >{{ item }}</Checkbox
@@ -644,14 +835,14 @@ function isBareMetalAllChecked(
             :checked="
               isBareMetalAllChecked(
                 'cpuModels',
-                BARE_METAL_FILTER_OPTIONS.cpuModels,
+                bareMetalFilterOptions.cpuModels,
               )
             "
             @change="
               (e: any) =>
                 handleBareMetalCheckAll(
                   'cpuModels',
-                  BARE_METAL_FILTER_OPTIONS.cpuModels,
+                  bareMetalFilterOptions.cpuModels,
                   e,
                 )
             "
@@ -659,7 +850,7 @@ function isBareMetalAllChecked(
           >
           <Checkbox.Group v-model:value="bareMetalFilters.cpuModels">
             <Checkbox
-              v-for="item in BARE_METAL_FILTER_OPTIONS.cpuModels"
+              v-for="item in bareMetalFilterOptions.cpuModels"
               :key="item"
               :value="item"
               >{{ item }}</Checkbox
@@ -674,14 +865,14 @@ function isBareMetalAllChecked(
             :checked="
               isBareMetalAllChecked(
                 'interconnectTypes',
-                BARE_METAL_FILTER_OPTIONS.interconnectTypes,
+                bareMetalFilterOptions.interconnectTypes,
               )
             "
             @change="
               (e: any) =>
                 handleBareMetalCheckAll(
                   'interconnectTypes',
-                  BARE_METAL_FILTER_OPTIONS.interconnectTypes,
+                  bareMetalFilterOptions.interconnectTypes,
                   e,
                 )
             "
@@ -689,7 +880,7 @@ function isBareMetalAllChecked(
           >
           <Checkbox.Group v-model:value="bareMetalFilters.interconnectTypes">
             <Checkbox
-              v-for="item in BARE_METAL_FILTER_OPTIONS.interconnectTypes"
+              v-for="item in bareMetalFilterOptions.interconnectTypes"
               :key="item"
               :value="item"
               >{{ item }}</Checkbox
@@ -705,6 +896,7 @@ function isBareMetalAllChecked(
           :key="product.id"
           class="product-card bm-card"
           :class="{ 'bm-card--sold-out': !product.available }"
+          @click="product.available && openBareMetalDetail(product)"
         >
           <!-- 头部：标题 + 标签 -->
           <div class="card-header">
@@ -715,7 +907,7 @@ function isBareMetalAllChecked(
             </div>
             <div class="card-tags">
               <Tag color="blue"
-                ><IconMapPin class="tag-icon" />{{ product.zone }}</Tag
+                ><IconMapPin class="tag-icon" />{{ product.cluster }}</Tag
               >
               <Tag
                 ><IconRent class="tag-icon" />可租至：{{
@@ -790,6 +982,7 @@ function isBareMetalAllChecked(
               :type="product.available ? 'primary' : 'default'"
               :disabled="!product.available"
               class="rent-btn"
+              @click.stop="product.available && openBareMetalDetail(product)"
             >
               {{ product.available ? '立即租用' : '已售罄' }}
             </Button>
@@ -848,21 +1041,16 @@ function isBareMetalAllChecked(
               v-model:value="selectedBillingMode"
               button-style="solid"
             >
-              <Radio.Button value="按量计费">按量计费</Radio.Button>
-              <Radio.Button value="包月">包月</Radio.Button>
-              <Radio.Button value="包年">包年</Radio.Button>
+              <template v-if="selectedProductKind === 'container'">
+                <Radio.Button value="按量">按量</Radio.Button>
+                <Radio.Button value="包月">包月</Radio.Button>
+                <Radio.Button value="包年">包年</Radio.Button>
+              </template>
+              <template v-else>
+                <Radio.Button value="包月">包月</Radio.Button>
+                <Radio.Button value="包年">包年</Radio.Button>
+              </template>
             </Radio.Group>
-          </div>
-          <div class="config-item">
-            <span class="config-label">购买卡数</span>
-            <InputNumber
-              v-model:value="purchaseCardCount"
-              :min="1"
-              :max="selectedProduct.availableCount"
-            />
-            <span class="config-hint"
-              >最大卡数：{{ selectedProduct.availableCount }}</span
-            >
           </div>
         </div>
 
@@ -884,15 +1072,24 @@ function isBareMetalAllChecked(
         <!-- 底部结算 -->
         <div class="settlement">
           <div class="settlement-item">
-            <span class="settlement-label">购买套数：</span>
+            <span class="settlement-label">{{
+              selectedProductKind === 'container' ? '购买套数：' : '租用数量：'
+            }}</span>
             <InputNumber
               v-model:value="purchaseSetCount"
               :min="1"
-              :max="selectedProduct.availableCount"
+              :max="
+                selectedProductKind === 'container'
+                  ? (selectedProduct as ContainerProductCard).availableCount
+                  : 1
+              "
+              :disabled="selectedProductKind === 'bare-metal'"
             />
-            <span class="config-hint"
-              >最大套数：{{ selectedProduct.availableCount }}</span
-            >
+            <span class="config-hint">{{
+              selectedProductKind === 'container'
+                ? `最大套数：${(selectedProduct as ContainerProductCard).availableCount}`
+                : '裸金属整机租用，固定 1 台'
+            }}</span>
           </div>
           <div class="settlement-item">
             <span class="settlement-label">单价：</span>
@@ -912,7 +1109,18 @@ function isBareMetalAllChecked(
       <template #footer>
         <div class="drawer-footer">
           <Button @click="closeDrawer">取消</Button>
-          <Button type="primary">立即购买</Button>
+          <Popconfirm
+            :title="
+              selectedProductKind === 'container'
+                ? `确认购买 ${purchaseSetCount} 套？`
+                : '确认租用该裸金属整机？'
+            "
+            ok-text="确认"
+            cancel-text="取消"
+            @confirm="confirmPurchase"
+          >
+            <Button type="primary">立即购买</Button>
+          </Popconfirm>
         </div>
       </template>
     </Drawer>

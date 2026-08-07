@@ -1,253 +1,245 @@
-// 算力市场 - 容器产品
-export interface ContainerProduct {
+/**
+ * 算力市场数据 - 基于产品(product=规格+集群)与节点(node)聚合生成。
+ *
+ * 重构后（见 spec FR-031~035）：
+ * - 容器/裸金属产品卡片都按「规格 + 集群」展示，同规格不同集群是不同卡片
+ * - 市场卡片 = marketVisibleProducts()（规格已发布 + 产品已上架 + 已定价 + 集群内匹配到可用节点）
+ * - 库存从 productStock() 取（产品在所属集群内匹配节点算）
+ * - 门户字段三分：规格字段/产品字段/节点字段（见 contracts/page-fields.md）
+ */
+
+import type { NodeInfo } from '#/mock/node';
+import { MOCK_NODES } from '#/mock/node';
+import { driverVersionOfKey } from '#/mock/gpu-models';
+import {
+  marketVisibleProducts,
+  productStock,
+  specOf,
+  clusterOf,
+  type ProductInfo,
+} from '#/mock/product';
+
+/** 计费模式 */
+export type BillingMode = '按量' | '包月' | '包年';
+
+/** 容器产品卡片（规格+集群） */
+export interface ContainerProductCard {
+  /** 卡片 id：productCode */
   id: string;
+  /** 产品编码 */
+  productCode: string;
+  /** 关联规格 id */
+  specId: number;
+  /** 产品名称（取规格 GPU 型号） */
   productName: string;
-  zone: string;
+  /** 集群（聚合键，取产品所属集群名） */
+  cluster: string;
+  // —— 规格字段 ——
   gpuModel: string;
   gpuCount: number;
   gpuMemory: string;
   driverVersion: string;
-  cpu: string;
-  memory: string;
+  cpu: number;
+  memory: number;
   systemDisk: string;
   dataDisk: string;
-  interconnect: string;
-  billingModes: ('按量' | '包月' | '包年')[];
+  mode: '独享' | '共享';
+  // —— 产品字段 ——
+  billingModes: BillingMode[];
   hourlyPrice: number;
   monthlyPrice: number;
   yearlyPrice: number;
+  /** 可用套数（产品在集群内匹配节点算） */
   availableCount: number;
-  gpuMode: string;
+  // —— 节点字段（展示用）——
+  interconnect: string;
 }
 
-// 算力市场 - 裸金属产品
-export interface BareMetalProduct {
+/** 裸金属产品卡片（规格+集群，每台匹配节点独立展示） */
+export interface BareMetalProductCard {
   id: string;
+  productCode: string;
+  specId: number;
+  nodeName: string;
+  nodeId: number;
   productName: string;
-  zone: string;
+  cluster: string;
+  // —— 规格字段 ——
+  gpuModel: string;
+  gpuCount: number;
+  gpuMemory: string;
+  driverVersion: string;
+  // —— 产品字段 ——
+  billingModes: BillingMode[];
+  monthlyPrice: number;
+  yearlyPrice: number;
+  available: boolean;
+  // —— 节点字段（展示用）——
   cpuModel: string;
   cpuDetail: string;
   memoryDetail: string;
-  gpuModel: string;
   gpuDetail: string;
-  interconnect: string;
   systemDisk: string;
   dataDisk: string;
+  interconnect: string;
   network: string;
   architecture: string;
-  billingModes: ('包月' | '包年')[];
-  monthlyPrice: number;
-  yearlyPrice: number;
   rentableUntil: string;
-  available: boolean;
-  gpuCount: number;
 }
 
-// 容器筛选选项
-export const CONTAINER_FILTER_OPTIONS = {
-  billingModes: ['按量', '包月', '包年'],
-  zones: ['南京A100', '北京A100', '北京A800'],
-  gpuModels: ['NVIDIA-A100-SXM4-80GB', 'NVIDIA-A800-SXM4-80GB'],
-  gpuModes: ['单卡/多卡'],
-  gpuCounts: ['1', '2', '3', '4', '5', '6', '7', '8'],
-} as const;
+/** 取节点的驱动版本（按主体型号） */
+function driverOf(node: NodeInfo): string {
+  const model = node.gpuModel || '';
+  // 取主体型号 key 简化：从 gpu-models 列表反查
+  const key = model.replace(/^NVIDIA /, '').replace(/-.*$/, '');
+  return driverVersionOfKey(key) || '550.144.03+';
+}
 
-// 裸金属筛选选项
-export const BARE_METAL_FILTER_OPTIONS = {
-  billingModes: ['包月', '包年'],
-  zones: ['北京 2 区', '南京 3 区', '西北 2 区', '西南 2 区'],
-  gpuModels: ['Ascend 910', 'L40S', 'RTX 4090'],
-  gpuCounts: ['1', '2', '3', '4', '5', '6', '7', '8'],
-  cpuModels: ['英特尔至强 6330', '英特尔至强铂金 8358'],
-  interconnectTypes: ['NVLink'],
-} as const;
+/**
+ * 构建容器产品卡片：从市场可见产品中取容器类（独享/共享），按规格+集群展示。
+ */
+export function buildContainerProducts(
+  products: ProductInfo[] = marketVisibleProducts(),
+  nodes: NodeInfo[] = MOCK_NODES,
+): ContainerProductCard[] {
+  const cards: ContainerProductCard[] = [];
+  for (const p of products) {
+    const spec = specOf(p);
+    const cluster = clusterOf(p);
+    if (!spec || !cluster) continue;
+    if (spec.mode === '整机') continue; // 容器卡片只取独享/共享
 
-export const CONTAINER_PRODUCTS: ContainerProduct[] = [
-  {
-    id: 'zsy-a100-nj',
-    productName: 'NVIDIA-A100-SXM4-80GB',
-    zone: '南京A100',
-    gpuModel: 'NVIDIA-A100-SXM4-80GB',
-    gpuCount: 1,
-    gpuMemory: '80GB',
-    driverVersion: '550.144.03+',
-    cpu: '15核',
-    memory: '248GB',
-    systemDisk: '40GB',
-    dataDisk: '50GB',
-    interconnect: 'NVLink',
-    billingModes: ['按量', '包月', '包年'],
-    hourlyPrice: 6.0,
-    monthlyPrice: 2880,
-    yearlyPrice: 25920,
-    availableCount: 7,
-    gpuMode: '单卡/多卡',
-  },
-  {
-    id: 'zsy-a100-bj',
-    productName: 'NVIDIA-A100-SXM4-80GB',
-    zone: '北京A100',
-    gpuModel: 'NVIDIA-A100-SXM4-80GB',
-    gpuCount: 1,
-    gpuMemory: '80GB',
-    driverVersion: '550.144.03+',
-    cpu: '15核',
-    memory: '248GB',
-    systemDisk: '40GB',
-    dataDisk: '50GB',
-    interconnect: 'NVLink',
-    billingModes: ['按量', '包月', '包年'],
-    hourlyPrice: 6.0,
-    monthlyPrice: 2880,
-    yearlyPrice: 25920,
-    availableCount: 8,
-    gpuMode: '单卡/多卡',
-  },
-  {
-    id: 'zsy-a800-bj',
-    productName: 'NVIDIA-A800-SXM4-80GB',
-    zone: '北京A800',
-    gpuModel: 'NVIDIA-A800-SXM4-80GB',
-    gpuCount: 1,
-    gpuMemory: '80GB',
-    driverVersion: '570.211.01+',
-    cpu: '15核',
-    memory: '248GB',
-    systemDisk: '40GB',
-    dataDisk: '50GB',
-    interconnect: 'NVLink',
-    billingModes: ['按量', '包月', '包年'],
-    hourlyPrice: 4.98,
-    monthlyPrice: 2390,
-    yearlyPrice: 21510,
-    availableCount: 7,
-    gpuMode: '单卡/多卡',
-  },
-  {
-    id: 'zsy-a100-nj-4card',
-    productName: 'NVIDIA-A100-SXM4-80GB ×4',
-    zone: '南京A100',
-    gpuModel: 'NVIDIA-A100-SXM4-80GB',
-    gpuCount: 4,
-    gpuMemory: '80GB ×4',
-    driverVersion: '550.144.03+',
-    cpu: '60核',
-    memory: '992GB',
-    systemDisk: '100GB',
-    dataDisk: '200GB',
-    interconnect: 'NVLink',
-    billingModes: ['按量', '包月', '包年'],
-    hourlyPrice: 24.0,
-    monthlyPrice: 11520,
-    yearlyPrice: 103680,
-    availableCount: 3,
-    gpuMode: '单卡/多卡',
-  },
-  {
-    id: 'zsy-a800-bj-8card',
-    productName: 'NVIDIA-A800-SXM4-80GB ×8',
-    zone: '北京A800',
-    gpuModel: 'NVIDIA-A800-SXM4-80GB',
-    gpuCount: 8,
-    gpuMemory: '80GB ×8',
-    driverVersion: '570.211.01+',
-    cpu: '120核',
-    memory: '1984GB',
-    systemDisk: '200GB',
-    dataDisk: '400GB',
-    interconnect: 'NVLink',
-    billingModes: ['按量', '包月', '包年'],
-    hourlyPrice: 39.84,
-    monthlyPrice: 19123,
-    yearlyPrice: 172107,
-    availableCount: 2,
-    gpuMode: '单卡/多卡',
-  },
-];
+    const stock = productStock(p, nodes);
+    if (stock.available <= 0) continue;
 
-export const BARE_METAL_PRODUCTS: BareMetalProduct[] = [
-  {
-    id: 'bm-l40s-bj2',
-    productName: 'L40S裸金属服务器',
-    zone: '北京 2 区',
-    cpuModel: '英特尔至强 6330',
-    cpuDetail: '英特尔至强 6330 112Core@2.0GHz × 1',
-    memoryDetail: '2048GB DDR4 RDIMM',
-    gpuModel: 'L40S',
-    gpuDetail: 'NVIDIA-L40S-48GB × 1',
-    interconnect: 'NVLink',
-    systemDisk: '2048GB SSD 云盘 RAID1 NVMe',
-    dataDisk: '2048GB SSD 云盘 RAID0 NVMe',
-    network: '10Gbps 以上 业务网络 / 公网 10Mbps',
-    architecture: 'x86_64',
-    billingModes: ['包月', '包年'],
-    monthlyPrice: 41999,
-    yearlyPrice: 377991,
-    rentableUntil: '2028-07-31 00:00:00',
-    available: false,
-    gpuCount: 1,
-  },
-  {
-    id: 'bm-910b-sw2',
-    productName: '910B裸金属服务器',
-    zone: '西南 2 区',
-    cpuModel: '英特尔至强 6330',
-    cpuDetail: '英特尔至强 6330 112Core@2.0GHz × 2',
-    memoryDetail: '2048GB DDR4 RDIMM',
-    gpuModel: 'Ascend 910',
-    gpuDetail: '华为昇腾-Ascend 910-32GB × 1',
-    interconnect: 'NVLink',
-    systemDisk: '2048GB SSD 云盘 RAID1 NVMe',
-    dataDisk: '2048GB SSD 云盘 RAID0 NVMe',
-    network: '10Gbps 以上 业务网络 / 公网 20Mbps',
-    architecture: 'x86_64',
-    billingModes: ['包月', '包年'],
-    monthlyPrice: 18999,
-    yearlyPrice: 170991,
-    rentableUntil: '2026-08-31 00:00:00',
-    available: true,
-    gpuCount: 1,
-  },
-  {
-    id: 'bm-910b-nw2',
-    productName: '910B裸金属服务器',
-    zone: '西北 2 区',
-    cpuModel: '英特尔至强 6330',
-    cpuDetail: '英特尔至强 6330 112Core@2.0GHz × 2',
-    memoryDetail: '2048GB DDR4 RDIMM',
-    gpuModel: 'Ascend 910',
-    gpuDetail: '华为昇腾-Ascend 910-32GB × 1',
-    interconnect: 'NVLink',
-    systemDisk: '2048GB SSD 云盘 RAID1 NVMe',
-    dataDisk: '2048GB SSD 云盘 RAID0 NVMe',
-    network: '10Gbps 以上 业务网络 / 公网 20Mbps',
-    architecture: 'x86_64',
-    billingModes: ['包月', '包年'],
-    monthlyPrice: 21999,
-    yearlyPrice: 197991,
-    rentableUntil: '2027-08-31 00:00:00',
-    available: false,
-    gpuCount: 1,
-  },
-  {
-    id: 'bm-rtx4090-nj3',
-    productName: '英特尔至强铂金',
-    zone: '南京 3 区',
-    cpuModel: '英特尔至强铂金 8358',
-    cpuDetail: '英特尔至强铂金 8358 32Core@2.6GHz × 2',
-    memoryDetail: '32GB DDR4 RDIMM',
-    gpuModel: 'RTX 4090',
-    gpuDetail: 'NVIDIA-RTX 4090-24GB × 1',
-    interconnect: 'NVLink',
-    systemDisk: '2048GB SSD 云盘 RAID1 NVMe',
-    dataDisk: '2048GB SSD 云盘 RAID0 NVMe',
-    network: '2×10Gbps 以上 业务网络 / 公网 20Mbps',
-    architecture: 'x86_64',
-    billingModes: ['包月', '包年'],
-    monthlyPrice: 6499,
-    yearlyPrice: 58491,
-    rentableUntil: '2027-07-31 00:00:00',
-    available: true,
-    gpuCount: 1,
-  },
-];
+    // 取该集群内一台匹配节点作展示来源（驱动版本/互连）
+    const matchedNode = nodes.find(
+      (n) =>
+        n.clusterId === p.clusterId &&
+        n.resourceType === '容器' &&
+        n.gpuModel === spec.gpuModel &&
+        n.status === '就绪',
+    );
+
+    cards.push({
+      id: p.productCode,
+      productCode: p.productCode,
+      specId: spec.id,
+      productName: spec.gpuModel,
+      cluster: cluster.name,
+      gpuModel: spec.gpuModel,
+      gpuCount: spec.gpuCount,
+      gpuMemory: spec.gpuMemory,
+      driverVersion: matchedNode ? driverOf(matchedNode) : '550.144.03+',
+      cpu: spec.cpu,
+      memory: spec.memory,
+      systemDisk: spec.systemDisk,
+      dataDisk: spec.dataDisk,
+      mode: spec.mode === '共享' ? '共享' : '独享',
+      billingModes: ['按量', '包月', '包年'],
+      hourlyPrice: p.price.hourly ?? 0,
+      monthlyPrice: p.price.monthly ?? 0,
+      yearlyPrice: p.price.yearly ?? 0,
+      availableCount: stock.available,
+      interconnect: 'NVLink',
+    });
+  }
+  return cards;
+}
+
+/**
+ * 构建裸金属产品卡片：从市场可见产品中取整机类，每台匹配节点独立展示。
+ */
+export function buildBareMetalProducts(
+  products: ProductInfo[] = marketVisibleProducts(),
+  nodes: NodeInfo[] = MOCK_NODES,
+): BareMetalProductCard[] {
+  const cards: BareMetalProductCard[] = [];
+  for (const p of products) {
+    const spec = specOf(p);
+    const cluster = clusterOf(p);
+    if (!spec || !cluster) continue;
+    if (spec.mode !== '整机') continue;
+
+    // 该集群内同型号裸金属节点，每台一张卡片
+    const matched = nodes.filter(
+      (n) =>
+        n.clusterId === p.clusterId &&
+        n.resourceType === '裸金属' &&
+        n.gpuModel === spec.gpuModel,
+    );
+    for (const node of matched) {
+      const isOccupied =
+        node.allocationType === '整机分配' ||
+        node.allocationType === '整机购买';
+      cards.push({
+        id: `${p.productCode}@node${node.id}`,
+        productCode: p.productCode,
+        specId: spec.id,
+        nodeName: node.name,
+        nodeId: node.id,
+        productName: `${spec.name}（${node.name}）`,
+        cluster: cluster.name,
+        gpuModel: spec.gpuModel,
+        gpuCount: node.totalGpu,
+        gpuMemory: spec.gpuMemory,
+        driverVersion: driverOf(node),
+        billingModes: ['包月', '包年'],
+        monthlyPrice: p.price.monthly ?? 0,
+        yearlyPrice: p.price.yearly ?? 0,
+        available: !isOccupied,
+        cpuModel: '英特尔至强',
+        cpuDetail: `英特尔至强 ${node.cpu}Core × 1`,
+        memoryDetail: `${node.memory}GB DDR4 RDIMM`,
+        gpuDetail: `${node.gpuModel} × ${node.totalGpu}`,
+        systemDisk: node.systemDisk,
+        dataDisk: node.dataDisk,
+        interconnect: 'NVLink',
+        network: '10Gbps 以上 业务网络',
+        architecture: 'x86_64',
+        rentableUntil: '长期可租',
+      });
+    }
+  }
+  return cards;
+}
+
+/** 容器筛选选项（动态生成） */
+export function buildContainerFilterOptions(
+  products: ProductInfo[] = marketVisibleProducts(),
+  nodes: NodeInfo[] = MOCK_NODES,
+) {
+  const cards = buildContainerProducts(products, nodes);
+  const clusters = [...new Set(cards.map((c) => c.cluster))];
+  const gpuModels = [...new Set(cards.map((c) => c.gpuModel))];
+  const modes = [...new Set(cards.map((c) => c.mode))];
+  const gpuCounts = [...new Set(cards.map((c) => String(c.gpuCount)))];
+  return {
+    billingModes: ['按量', '包月', '包年'] as BillingMode[],
+    clusters,
+    gpuModels,
+    modes: modes as Array<'独享' | '共享'>,
+    gpuCounts,
+  };
+}
+
+/** 裸金属筛选选项（动态生成） */
+export function buildBareMetalFilterOptions(
+  products: ProductInfo[] = marketVisibleProducts(),
+  nodes: NodeInfo[] = MOCK_NODES,
+) {
+  const cards = buildBareMetalProducts(products, nodes);
+  const clusters = [...new Set(cards.map((c) => c.cluster))];
+  const gpuModels = [...new Set(cards.map((c) => c.gpuModel))];
+  const gpuCounts = [...new Set(cards.map((c) => String(c.gpuCount)))];
+  const cpuModels = [...new Set(cards.map((c) => c.cpuModel))];
+  const interconnectTypes = [...new Set(cards.map((c) => c.interconnect))];
+  return {
+    billingModes: ['包月', '包年'] as BillingMode[],
+    clusters,
+    gpuModels,
+    gpuCounts,
+    cpuModels,
+    interconnectTypes,
+  };
+}

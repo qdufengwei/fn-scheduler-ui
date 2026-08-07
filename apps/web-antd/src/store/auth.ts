@@ -1,7 +1,7 @@
 import type { Recordable, UserInfo } from '@vben/types';
 
 import { ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 
 import { LOGIN_PATH } from '@vben/constants';
 import { preferences } from '@vben/preferences';
@@ -16,9 +16,20 @@ import { $t } from '#/locales';
 export const useAuthStore = defineStore('auth', () => {
   const accessStore = useAccessStore();
   const userStore = useUserStore();
+  const route = useRoute();
   const router = useRouter();
 
   const loginLoading = ref(false);
+
+  // 登录后预期回跳路径（不带在 URL query 上，保持登录页 URL 干净）。
+  // 门户点登录时由 setIntendedRedirect('/portal/home') 写入，
+  // 登录成功后优先回该页，避免「从门户进登录」后默认跳工作台。
+  // 用完即清，避免残留影响下次直接访问登录页的登录。
+  const intendedRedirect = ref('');
+
+  function setIntendedRedirect(path: string) {
+    intendedRedirect.value = path;
+  }
 
   /**
    * 异步处理登录操作
@@ -52,12 +63,22 @@ export const useAuthStore = defineStore('auth', () => {
 
         if (accessStore.loginExpired) {
           accessStore.setLoginExpired(false);
+        } else if (onSuccess) {
+          await onSuccess();
         } else {
-          onSuccess
-            ? await onSuccess?.()
-            : await router.push(
-                userInfo.homePath || preferences.app.defaultHomePath,
-              );
+          // 优先回来源页，避免「从门户进入登录」后默认跳工作台：
+          // 1) 守卫未登录跳登录页时带的 redirect query（URL 上的，直接访问受保护页触发）
+          // 2) 门户点登录时写入的 intendedRedirect（不带在 URL 上，保持登录页 URL 干净）
+          // 3) 都没有时走用户 homePath（admin→监控，普通用户→工作台）
+          const redirectQuery = route.query.redirect;
+          const intended = intendedRedirect.value;
+          // 用完即清，避免残留
+          intendedRedirect.value = '';
+          const redirectPath =
+            typeof redirectQuery === 'string' && redirectQuery
+              ? decodeURIComponent(redirectQuery)
+              : intended || userInfo.homePath || preferences.app.defaultHomePath;
+          await router.push(redirectPath);
         }
 
         if (userInfo?.realName) {
@@ -100,6 +121,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   function $reset() {
     loginLoading.value = false;
+    intendedRedirect.value = '';
   }
 
   return {
@@ -108,5 +130,6 @@ export const useAuthStore = defineStore('auth', () => {
     fetchUserInfo,
     loginLoading,
     logout,
+    setIntendedRedirect,
   };
 });

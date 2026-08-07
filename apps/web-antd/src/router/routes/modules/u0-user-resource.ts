@@ -4,7 +4,7 @@ const routes: RouteRecordRaw[] = [
   {
     component: () => import('#/views/user-resource/index.vue'),
     meta: {
-      authority: ['user'],
+      authority: ['user', 'admin'],
       icon: 'lucide:cpu',
       order: 1,
       title: '我的资源',

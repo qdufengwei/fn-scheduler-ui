@@ -19,146 +19,196 @@ import {
 } from 'ant-design-vue';
 
 import ListPageLayout from '#/components/business/list-page-layout.vue';
+import { MOCK_NODES } from '#/mock/node';
+import {
+  MOCK_ORDERS,
+  type OrderInfo,
+  type PurchaseAllocationType,
+  type ResourceStatus,
+} from '#/mock/order';
 
 // Lucide 图标引用
 const Trash2 = createIconifyIcon('lucide:trash-2');
 const Plus = createIconifyIcon('lucide:plus');
 const ArrowLeft = createIconifyIcon('lucide:arrow-left');
 
-// 路由与过滤相关 state
-const selectedSpec = ref<string | undefined>(undefined);
-const selectedStatus = ref<string | undefined>(undefined);
-const selectedCycle = ref<string | undefined>(undefined);
+// === 订单可变副本（释放资源后修改状态） ===
+const orders = ref<OrderInfo[]>([...MOCK_ORDERS]);
 
-// 资源规格与状态的可选项
-const specOptions = [
-  { label: 'NVIDIA-GPU-HBM2E-80GB', value: 'NVIDIA-GPU-HBM2E-80GB' },
-  { label: 'NVIDIA-H100-HBM2E-80GB', value: 'NVIDIA-H100-HBM2E-80GB' },
-];
+// === 节点 id → name 映射 ===
+const nodeNameMap = new Map<number, string>(
+  MOCK_NODES.map((n) => [n.id, n.name]),
+);
 
-const statusOptions = [
-  { label: '整机分配', value: '整机分配' },
-  { label: '弹性分配', value: '弹性分配' },
-  { label: 'MIG分配', value: 'MIG分配' },
-  { label: 'vGPU分配', value: 'vGPU分配' },
-];
-
-const cycleOptions = [
-  { label: '按需（小时）', value: '按需（小时）' },
-  { label: '包月', value: '包月' },
-  { label: '包年', value: '包年' },
-];
-
-// 数据接口定义
+// === 资源行模型（由订单派生） ===
 interface NodeResource {
   id: string;
+  nodeName: string;
   migConfig: string;
 }
 
 interface UserResource {
   id: string;
-  spec: string;
-  status: string;
-  usage: string;
+  specName: string;
+  gpuModel: string;
+  /** 分配类型（购买路径变体） */
+  allocationType: PurchaseAllocationType;
+  /** 资源状态：使用中/已到期/已释放 */
+  resourceStatus: ResourceStatus;
+  /** GPU 数量（规格卡数 × 套数） */
   gpuCount: number;
-  cycle: string;
-  createdAt: string;
-  endedAt: string;
-  price: string;
+  sets: number;
+  /** 计费模式 */
+  billingMode: OrderInfo['billingMode'];
+  purchaseTime: string;
+  expireTime: string;
+  totalPrice: number;
   nodes: NodeResource[];
+  /** 是否即将到期（用于标红） */
+  expiringSoon: boolean;
 }
 
-// Mock 数据源
-const resourceRows = ref<UserResource[]>([
-  {
-    id: 'res-01',
-    spec: 'NVIDIA-GPU-HBM2E-80GB',
-    status: '弹性分配',
-    usage: '1 卡',
-    gpuCount: 1,
-    cycle: '按需（小时）',
-    createdAt: '2026-04-28 06:44:37',
-    endedAt: '-',
-    price: '¥0.00 / 时',
-    nodes: [{ id: 'node201 - 0', migConfig: 'Whole GPU' }],
-  },
-  {
-    id: 'res-02',
-    spec: 'NVIDIA-GPU-HBM2E-80GB',
-    status: '弹性分配',
-    usage: '3 卡',
-    gpuCount: 3,
-    cycle: '按需（小时）',
-    createdAt: '2026-04-28 02:12:43',
-    endedAt: '-',
-    price: '¥0.00 / 时',
-    nodes: [
-      { id: 'node201 - 0', migConfig: 'Whole GPU' },
-      { id: 'node201 - 1', migConfig: 'Whole GPU' },
-      { id: 'node201 - 2', migConfig: 'Whole GPU' },
-    ],
-  },
-  {
-    id: 'res-03',
-    spec: 'NVIDIA-H100-HBM2E-80GB',
-    status: '整机分配',
-    usage: '8 卡',
-    gpuCount: 8,
-    cycle: '按需（小时）',
-    createdAt: '2026-03-25 12:45:43',
-    endedAt: '-',
-    price: '¥0.00 / 时',
-    nodes: [
-      { id: 'node201 - 0', migConfig: 'Whole GPU' },
-      { id: 'node201 - 1', migConfig: 'Whole GPU' },
-      { id: 'node201 - 2', migConfig: 'Whole GPU' },
-      { id: 'node201 - 3', migConfig: 'Whole GPU' },
-      { id: 'node201 - 4', migConfig: 'Whole GPU' },
-      { id: 'node201 - 5', migConfig: 'Whole GPU' },
-      { id: 'node201 - 6', migConfig: 'Whole GPU' },
-      { id: 'node201 - 7', migConfig: 'Whole GPU' },
-    ],
-  },
-]);
+function orderToResource(o: OrderInfo): UserResource {
+  const totalGpu = o.gpuCount * o.sets;
+  // MIG/vGPU 才有切分配置；弹性购买=Whole GPU；整机购买=Whole GPU
+  const isSplit = o.allocationType === 'MIG购买' || o.allocationType === 'vGPU购买';
+  const migConfig = isSplit ? '2g.20gb' : 'Whole GPU';
+  const nodes: NodeResource[] = o.nodeIds.map((nid, idx) => ({
+    id: `${o.id}-n${idx}`,
+    nodeName: nodeNameMap.get(nid) ?? `node-${nid}`,
+    migConfig,
+  }));
 
-// 过滤计算
+  // 到期判定：包月 3 天内、包年 7 天内标红
+  let expiringSoon = false;
+  if (o.expireTime !== '-' && o.resourceStatus === '使用中') {
+    const expireDate = new Date(o.expireTime.replace(/-/g, '/'));
+    const now = new Date();
+    const diffDays = Math.ceil(
+      (expireDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24),
+    );
+    const threshold = o.billingMode === '包月' ? 3 : o.billingMode === '包年' ? 7 : 0;
+    expiringSoon = diffDays >= 0 && diffDays <= threshold;
+  }
+
+  return {
+    id: o.id,
+    specName: o.specName,
+    gpuModel: o.gpuModel,
+    allocationType: o.allocationType,
+    resourceStatus: o.resourceStatus,
+    gpuCount: totalGpu,
+    sets: o.sets,
+    billingMode: o.billingMode,
+    purchaseTime: o.purchaseTime,
+    expireTime: o.expireTime,
+    totalPrice: o.totalPrice,
+    nodes,
+    expiringSoon,
+  };
+}
+
+const resourceRows = ref<UserResource[]>(orders.value.map(orderToResource));
+
+// === 筛选 ===
+const selectedSpec = ref<string | undefined>(undefined);
+const selectedAllocation = ref<PurchaseAllocationType | undefined>(undefined);
+const selectedCycle = ref<OrderInfo['billingMode'] | undefined>(undefined);
+
+// 规格选项 = 当前资源中的规格名去重
+const specOptions = computed(() => {
+  const names = [...new Set(resourceRows.value.map((r) => r.specName))];
+  return names.map((n) => ({ label: n, value: n }));
+});
+
+const allocationOptions: { label: string; value: PurchaseAllocationType }[] = [
+  { label: '弹性购买', value: '弹性购买' },
+  { label: 'MIG购买', value: 'MIG购买' },
+  { label: 'vGPU购买', value: 'vGPU购买' },
+  { label: '整机购买', value: '整机购买' },
+];
+
+const cycleOptions: { label: string; value: OrderInfo['billingMode'] }[] = [
+  { label: '按量', value: '按量' },
+  { label: '包月', value: '包月' },
+  { label: '包年', value: '包年' },
+];
+
 const filteredRows = computed(() => {
   return resourceRows.value.filter((row) => {
-    const matchSpec = !selectedSpec.value || row.spec === selectedSpec.value;
-    const matchStatus =
-      !selectedStatus.value || row.status === selectedStatus.value;
+    const matchSpec =
+      !selectedSpec.value || row.specName === selectedSpec.value;
+    const matchAllocation =
+      !selectedAllocation.value ||
+      row.allocationType === selectedAllocation.value;
     const matchCycle =
-      !selectedCycle.value || row.cycle === selectedCycle.value;
-    return matchSpec && matchStatus && matchCycle;
+      !selectedCycle.value || row.billingMode === selectedCycle.value;
+    return matchSpec && matchAllocation && matchCycle;
   });
 });
 
 const handleReset = () => {
   selectedSpec.value = undefined;
-  selectedStatus.value = undefined;
+  selectedAllocation.value = undefined;
   selectedCycle.value = undefined;
 };
 
-// 表格列定义
+// === 分配类型 / 资源状态 Tag 颜色 ===
+const allocationTagClass: Record<PurchaseAllocationType, string> = {
+  弹性购买: 'bg-blue-50 border-blue-100 text-blue-500',
+  MIG购买: 'bg-purple-50 border-purple-100 text-purple-500',
+  vGPU购买: 'bg-emerald-50 border-emerald-100 text-emerald-500',
+  整机购买: 'bg-slate-100/70 border-slate-200 text-slate-600',
+};
+
+const resourceStatusColor = (s: ResourceStatus) => {
+  if (s === '使用中') return 'success';
+  if (s === '已到期') return 'warning';
+  return 'default';
+};
+
+const priceUnitText = (mode: OrderInfo['billingMode']) => {
+  if (mode === '按量') return '/时';
+  if (mode === '包月') return '/月';
+  return '/年';
+};
+
+const formatMoney = (v: number) =>
+  `¥${v.toLocaleString('zh-CN', { maximumFractionDigits: 2, minimumFractionDigits: 2 })}`;
+
+// === 表格列 ===
 const columns = [
-  { title: '资源规格', dataIndex: 'spec', key: 'spec' },
-  { title: '资源状态', dataIndex: 'status', key: 'status', width: 140 },
-  { title: '资源用量', dataIndex: 'usage', key: 'usage', width: 120 },
-  { title: 'GPU数量', dataIndex: 'gpuCount', key: 'gpuCount', width: 120 },
-  { title: '购买周期', dataIndex: 'cycle', key: 'cycle', width: 140 },
-  { title: '创建时间', dataIndex: 'createdAt', key: 'createdAt' },
-  { title: '结束时间', dataIndex: 'endedAt', key: 'endedAt' },
-  { title: '单价', dataIndex: 'price', key: 'price' },
-  { title: '操作', dataIndex: 'action', key: 'action', width: 180 },
+  { title: '规格名称', dataIndex: 'specName', key: 'specName', width: 160 },
+  { title: 'GPU型号', dataIndex: 'gpuModel', key: 'gpuModel', width: 200 },
+  { title: '分配类型', dataIndex: 'allocationType', key: 'allocationType', width: 110 },
+  { title: '资源状态', dataIndex: 'resourceStatus', key: 'resourceStatus', width: 100 },
+  { title: 'GPU数量', dataIndex: 'gpuCount', key: 'gpuCount', width: 90 },
+  { title: '套数', dataIndex: 'sets', key: 'sets', width: 70 },
+  { title: '计费模式', dataIndex: 'billingMode', key: 'billingMode', width: 90 },
+  { title: '单价/总价', key: 'price', width: 160 },
+  { title: '购买时间', dataIndex: 'purchaseTime', key: 'purchaseTime', width: 160 },
+  { title: '到期时间', dataIndex: 'expireTime', key: 'expireTime', width: 160 },
+  { title: '操作', key: 'action', width: 200, fixed: 'right' as const },
 ];
 
 const innerColumns = [
-  { title: 'ID', dataIndex: 'id', key: 'id' },
+  { title: '节点名称', dataIndex: 'nodeName', key: 'nodeName' },
   { title: 'MIG配置', dataIndex: 'migConfig', key: 'migConfig' },
-  { title: '操作', dataIndex: 'action', key: 'action', width: 180 },
+  { title: '操作', dataIndex: 'action', key: 'action', width: 160 },
 ];
 
-// MIG Drawer 相关配置与 State
+// 是否可释放：仅使用中可释放
+const canRelease = (r: UserResource) => r.resourceStatus === '使用中';
+
+// 释放资源
+const releaseResource = (r: UserResource) => {
+  resourceRows.value = resourceRows.value.map((item) =>
+    item.id === r.id ? { ...item, resourceStatus: '已释放' } : item,
+  );
+  message.success(`资源 ${r.specName} 已释放`);
+};
+
+// === MIG Drawer ===
 const isDrawerVisible = ref(false);
 const activeInstance = ref<null | UserResource>(null);
 const activeNode = ref<NodeResource | null>(null);
@@ -172,22 +222,21 @@ interface CustomMigItem {
   memory: number;
 }
 const customConfigs = ref<CustomMigItem[]>([
-  { id: Date.now(), compute: 0, memory: 0 },
+  { id: 1, compute: 0, memory: 0 },
 ]);
 
 const addCustomConfig = () => {
   customConfigs.value.push({
-    id: Date.now() + Math.random(),
+    id: customConfigs.value.length + 1,
     compute: 0,
     memory: 0,
   });
 };
 
 const removeCustomConfig = (index: number) => {
-  customConfigs.value.splice(index, 1);
+  customConfigs.value = customConfigs.value.filter((_, i) => i !== index);
 };
 
-// 计算已分配指标
 const allocatedCompute = computed(() => {
   if (migType.value === 'template') {
     if (selectedTemplate.value === 'Whole GPU') return 7;
@@ -196,12 +245,11 @@ const allocatedCompute = computed(() => {
     if (selectedTemplate.value === '3g.40gb') return 3;
     if (selectedTemplate.value === '4g.40gb') return 4;
     return 0;
-  } else {
-    return customConfigs.value.reduce(
-      (acc, curr) => acc + (Number(curr.compute) || 0),
-      0,
-    );
   }
+  return customConfigs.value.reduce(
+    (acc, curr) => acc + (Number(curr.compute) || 0),
+    0,
+  );
 });
 
 const allocatedMemory = computed(() => {
@@ -212,24 +260,21 @@ const allocatedMemory = computed(() => {
     if (selectedTemplate.value === '3g.40gb') return 40;
     if (selectedTemplate.value === '4g.40gb') return 40;
     return 0;
-  } else {
-    return customConfigs.value.reduce(
-      (acc, curr) => acc + (Number(curr.memory) || 0),
-      0,
-    );
   }
+  return customConfigs.value.reduce(
+    (acc, curr) => acc + (Number(curr.memory) || 0),
+    0,
+  );
 });
 
 const isOverLimit = computed(() => {
   return allocatedCompute.value > 7 || allocatedMemory.value > 80;
 });
 
-// 打开 MIG 配置弹窗
-const openMigDrawer = (record: any, node?: any) => {
+const openMigDrawer = (record: UserResource, node?: NodeResource) => {
   activeInstance.value = record;
   activeNode.value = node || null;
 
-  // 恢复之前配置的默认值
   const currentConfig = node
     ? node.migConfig
     : record.nodes[0]?.migConfig || 'Whole GPU';
@@ -242,44 +287,42 @@ const openMigDrawer = (record: any, node?: any) => {
     selectedTemplate.value = currentConfig;
   } else {
     migType.value = 'custom';
-    // 解析如 "1g.10gb, 2g.20gb" 格式
-    const parsed = currentConfig.split(',').map((part: any, idx: number) => {
-      const match = part.trim().match(/(\d+)g\.(\d+)gb/);
-      return {
-        id: Date.now() + idx + Math.random(),
-        compute: match ? Number.parseInt(match[1], 10) : 0,
-        memory: match ? Number.parseInt(match[2], 10) : 0,
-      };
-    });
+    const parsed = currentConfig
+      .split(',')
+      .map((part, idx) => {
+        const match = part.trim().match(/(\d+)g\.(\d+)gb/);
+        return {
+          id: idx + 1,
+          compute: match ? Number.parseInt(match[1]!, 10) : 0,
+          memory: match ? Number.parseInt(match[2]!, 10) : 0,
+        };
+      });
     customConfigs.value =
-      parsed.length > 0 ? parsed : [{ id: Date.now(), compute: 0, memory: 0 }];
+      parsed.length > 0 ? parsed : [{ id: 1, compute: 0, memory: 0 }];
   }
 
   isDrawerVisible.value = true;
 };
 
-// 关闭 MIG 配置
-const closeMigConfig = (record: any, node?: any) => {
+const closeMigConfig = (record: UserResource, node?: NodeResource) => {
   if (node) {
     node.migConfig = 'Whole GPU';
-    message.success(`已成功关闭并重置节点 ${node.id} 的 MIG 配置`);
+    message.success(`已成功关闭并重置节点 ${node.nodeName} 的 MIG 配置`);
   } else {
-    record.nodes.forEach((n: any) => {
+    record.nodes.forEach((n) => {
       n.migConfig = 'Whole GPU';
     });
     message.success(`已成功关闭该实例所有节点的 MIG 配置`);
   }
 };
 
-// 保存配置
 const handleSaveMig = () => {
   if (isOverLimit.value) {
     message.error('分配的资源总数不能超过硬件上限 (7 g / 80 GiB)');
     return;
   }
 
-  let finalConfig = '';
-  finalConfig =
+  const finalConfig =
     migType.value === 'template'
       ? selectedTemplate.value
       : customConfigs.value
@@ -287,27 +330,23 @@ const handleSaveMig = () => {
           .join(', ') || 'Whole GPU';
 
   if (activeNode.value && activeInstance.value) {
-    // 仅修改单个物理 GPU 卡的配置
     const targetInst = resourceRows.value.find(
       (r) => r.id === activeInstance.value?.id,
     );
     if (targetInst) {
-      const targetNode = targetInst.nodes.find(
-        (n) => n.id === activeNode.value?.id,
+      targetInst.nodes = targetInst.nodes.map((n) =>
+        n.id === activeNode.value?.id ? { ...n, migConfig: finalConfig } : n,
       );
-      if (targetNode) {
-        targetNode.migConfig = finalConfig;
-      }
     }
   } else if (activeInstance.value) {
-    // 修改该实例包含的所有物理 GPU 卡配置
     const targetInst = resourceRows.value.find(
       (r) => r.id === activeInstance.value?.id,
     );
     if (targetInst) {
-      targetInst.nodes.forEach((n) => {
-        n.migConfig = finalConfig;
-      });
+      targetInst.nodes = targetInst.nodes.map((n) => ({
+        ...n,
+        migConfig: finalConfig,
+      }));
     }
   }
 
@@ -326,21 +365,21 @@ const handleSaveMig = () => {
             <Select
               v-model:value="selectedSpec"
               allow-clear
-              placeholder="资源规格"
+              placeholder="规格名称"
               style="width: 220px"
               :options="specOptions"
             />
             <Select
-              v-model:value="selectedStatus"
+              v-model:value="selectedAllocation"
               allow-clear
-              placeholder="资源状态"
+              placeholder="分配类型"
               style="width: 160px"
-              :options="statusOptions"
+              :options="allocationOptions"
             />
             <Select
               v-model:value="selectedCycle"
               allow-clear
-              placeholder="购买周期"
+              placeholder="计费模式"
               style="width: 160px"
               :options="cycleOptions"
             />
@@ -362,6 +401,7 @@ const handleSaveMig = () => {
           showSizeChanger: true,
           showQuickJumper: true,
         }"
+        :scroll="{ x: 1500 }"
         class="border-t border-slate-100"
       >
         <!-- 子列表：GPU 节点折叠展开详情 -->
@@ -381,20 +421,36 @@ const handleSaveMig = () => {
                 <template v-if="innerCol.key === 'action'">
                   <Space :size="16">
                     <a
+                      v-if="
+                        record.allocationType === 'MIG购买' ||
+                        record.allocationType === 'vGPU购买'
+                      "
                       class="text-blue-600 hover:text-blue-500 font-medium"
-                      @click="openMigDrawer(record, innerRec)"
+                      @click="openMigDrawer(record as UserResource, innerRec as NodeResource)"
                       >MIG配置</a
                     >
                     <Popconfirm
+                      v-if="
+                        record.allocationType === 'MIG购买' ||
+                        record.allocationType === 'vGPU购买'
+                      "
                       title="确定要关闭该节点的 MIG 分配吗？配置将重置为 Whole GPU。"
                       ok-text="确定"
                       cancel-text="取消"
-                      @confirm="closeMigConfig(record, innerRec)"
+                      @confirm="closeMigConfig(record as UserResource, innerRec as NodeResource)"
                     >
                       <a class="text-slate-400 hover:text-rose-500 font-medium"
                         >关闭MIG</a
                       >
                     </Popconfirm>
+                    <span
+                      v-if="
+                        record.allocationType !== 'MIG购买' &&
+                        record.allocationType !== 'vGPU购买'
+                      "
+                      class="text-slate-300"
+                      >—</span
+                    >
                   </Space>
                 </template>
               </template>
@@ -404,52 +460,86 @@ const handleSaveMig = () => {
 
         <!-- 主表字段自定义渲染 -->
         <template #bodyCell="{ column, record }">
-          <!-- 资源状态莫兰迪彩色 Tag 呈现 -->
-          <template v-if="column.key === 'status'">
+          <!-- 分配类型 -->
+          <template v-if="column.key === 'allocationType'">
             <Tag
-              v-if="record.status === '整机分配'"
-              class="px-2.5 py-0.5 rounded-full bg-slate-100/70 border-slate-200 text-slate-600 font-medium"
+              class="px-2.5 py-0.5 rounded-full font-medium"
+              :class="allocationTagClass[record.allocationType as PurchaseAllocationType]"
             >
-              整机分配
+              {{ record.allocationType }}
             </Tag>
-            <Tag
-              v-else-if="record.status === '弹性分配'"
-              class="px-2.5 py-0.5 rounded-full bg-blue-50 border-blue-100 text-blue-500 font-medium"
+          </template>
+
+          <!-- 资源状态 -->
+          <template v-else-if="column.key === 'resourceStatus'">
+            <Tag :color="resourceStatusColor(record.resourceStatus as ResourceStatus)">
+              {{ record.resourceStatus }}
+            </Tag>
+          </template>
+
+          <!-- 单价/总价 -->
+          <template v-else-if="column.key === 'price'">
+            <div class="flex flex-col">
+              <span class="text-slate-800 font-medium">
+                {{ formatMoney(record.totalPrice) }}
+                <span class="text-xs text-slate-400">{{
+                  priceUnitText(record.billingMode as OrderInfo['billingMode'])
+                }}</span>
+              </span>
+              <span class="text-xs text-slate-400">
+                {{ record.sets }} 套 × {{ record.gpuCount / record.sets }} 卡
+              </span>
+            </div>
+          </template>
+
+          <!-- 到期时间（即将到期标红） -->
+          <template v-else-if="column.key === 'expireTime'">
+            <span
+              :class="
+                record.expiringSoon
+                  ? 'text-rose-500 font-medium'
+                  : 'text-slate-600'
+              "
             >
-              弹性分配
-            </Tag>
-            <Tag
-              v-else-if="record.status === 'MIG分配'"
-              class="px-2.5 py-0.5 rounded-full bg-purple-50 border-purple-100 text-purple-500 font-medium"
+              {{ record.expireTime }}
+            </span>
+            <Tag v-if="record.expiringSoon" color="red" class="ml-1"
+              >即将到期</Tag
             >
-              MIG分配
-            </Tag>
-            <Tag
-              v-else-if="record.status === 'vGPU分配'"
-              class="px-2.5 py-0.5 rounded-full bg-emerald-50 border-emerald-100 text-emerald-500 font-medium"
-            >
-              vGPU分配
-            </Tag>
           </template>
 
           <!-- 操作列 -->
           <template v-else-if="column.key === 'action'">
-            <Space :size="16">
+            <Space :size="12">
               <a
+                v-if="
+                  record.allocationType === 'MIG购买' ||
+                  record.allocationType === 'vGPU购买'
+                "
                 class="text-blue-600 hover:text-blue-500 font-medium"
-                @click="openMigDrawer(record)"
+                @click="openMigDrawer(record as UserResource)"
                 >MIG配置</a
               >
               <Popconfirm
-                title="确定要关闭该实例所有节点的 MIG 分配吗？配置将统一重置为 Whole GPU。"
-                ok-text="确定"
+                v-if="canRelease(record as UserResource)"
+                title="释放后该资源将不可恢复，确认释放吗？"
+                ok-text="确认释放"
                 cancel-text="取消"
-                @confirm="closeMigConfig(record)"
+                @confirm="releaseResource(record as UserResource)"
               >
-                <a class="text-slate-400 hover:text-rose-500 font-medium"
-                  >关闭MIG</a
+                <a class="text-rose-500 hover:text-rose-600 font-medium"
+                  >释放资源</a
                 >
               </Popconfirm>
+              <span
+                v-if="
+                  !canRelease(record as UserResource) &&
+                  record.allocationType !== 'MIG购买' &&
+                  record.allocationType !== 'vGPU购买'
+                "
+                class="text-slate-300"
+                >—</span
+              >
             </Space>
           </template>
         </template>

@@ -5,7 +5,14 @@ import { useRoute, useRouter } from 'vue-router';
 import { createIconifyIcon } from '@vben/icons';
 import { preferences } from '@vben/preferences';
 
-import { Layout, Menu, Button, Divider } from 'ant-design-vue';
+import { Layout, Menu, MenuItem, SubMenu, Button, Divider } from 'ant-design-vue';
+
+import {
+  PORTAL_WINDOW_NAME,
+  WORKSPACE_WINDOW_NAME,
+  openOrFocus,
+} from '#/utils/tab';
+import { useAuthStore } from '#/store';
 
 const HomeIcon = createIconifyIcon('lucide:home');
 const MarketIcon = createIconifyIcon('lucide:shopping-bag');
@@ -24,8 +31,39 @@ const DevIcon = createIconifyIcon('lucide:terminal');
 const DocIcon = createIconifyIcon('lucide:book-open');
 const DashboardIcon = createIconifyIcon('lucide:layout-dashboard');
 
+// 页脚服务保障带 icon
+const HeadsetIcon = createIconifyIcon('lucide:headset');
+const FileCheckIcon = createIconifyIcon('lucide:file-check');
+const ShieldCheckIcon = createIconifyIcon('lucide:shield-check');
+const LifeBuoyIcon = createIconifyIcon('lucide:life-buoy');
+
+// 页脚服务保障项（布局级常量，内联 hardcode）
+const serviceGuarantees = [
+  {
+    icon: () => h(HeadsetIcon),
+    title: '7×24 技术服务',
+    desc: '专业团队全天候响应',
+  },
+  {
+    icon: () => h(FileCheckIcon),
+    title: '免费备案',
+    desc: '协助完成合规备案',
+  },
+  {
+    icon: () => h(ShieldCheckIcon),
+    title: '无忧退款',
+    desc: '未使用资源可退',
+  },
+  {
+    icon: () => h(LifeBuoyIcon),
+    title: '全周期服务',
+    desc: '从接入到运维全程护航',
+  },
+];
+
 const router = useRouter();
 const route = useRoute();
+const authStore = useAuthStore();
 
 const appName = computed(() => preferences.app.name);
 
@@ -120,23 +158,53 @@ function handleMenuClick({ key }: { key: string | number }) {
   router.push(keyStr);
 }
 
+// 一级菜单（带 children 的 submenu）标题点击时跳到第一个子菜单。
+// horizontal 模式下 submenu 标题默认只展开/收起子菜单、不导航，
+// 这里补充「点一级菜单标题 → 跳第一个子菜单」的行为，符合门户导航直觉。
+// SubMenu 的 titleClick 事件签名是 (event, key)，key 即该一级菜单的 key。
+function navigateToFirstChild(parentKey: string) {
+  const parent = menuItems.find((m) => m.key === parentKey);
+  const firstChild = parent?.children?.[0];
+  if (firstChild) {
+    handleMenuClick({ key: firstChild.key });
+  }
+}
+
+function handleTitleClick(_event: MouseEvent, key: string | number) {
+  navigateToFirstChild(String(key));
+}
+
 function handleLogin() {
-  router.push('/auth/login');
+  // 当前标签页跳登录页（URL 保持干净，不带 redirect query）；
+  // 登录后回门户而非默认跳工作台——回跳路径通过 auth store 的
+  // intendedRedirect 传递，不暴露在 URL 上
+  authStore.setIntendedRedirect('/portal/home');
+  router.push({ path: '/auth/login' });
 }
 
 function handleRegister() {
-  router.push('/auth/register');
+  // 当前标签页跳注册页
+  router.push({ path: '/auth/register' });
+}
+
+function handleWorkspace() {
+  // 新标签页打开用户工作台，已有同名标签则聚焦不新建
+  openOrFocus('/user-dashboard', WORKSPACE_WINDOW_NAME);
 }
 
 function handleLogoClick() {
-  router.push('/portal/home');
+  // 新标签页打开门户首页，已有同名标签则聚焦不新建
+  openOrFocus('/portal/home', PORTAL_WINDOW_NAME);
 }
 </script>
 
 <template>
   <Layout class="portal-layout min-h-screen">
     <!-- 顶部导航 -->
-    <Layout.Header class="portal-header flex items-center justify-between">
+    <Layout.Header
+      class="portal-header flex items-center justify-between"
+      :style="{ position: 'fixed', top: '0px', left: '0px', width: '100%' }"
+    >
       <div class="flex h-full items-center">
         <!-- Logo -->
         <div
@@ -153,15 +221,39 @@ function handleLogoClick() {
           }}</span>
         </div>
 
-        <!-- 导航菜单 -->
+        <!-- 导航菜单：用插槽形式而非 :items，以便在 SubMenu 上监听 @title-click
+             （ant-design-vue 4.x 的 items 数据 API 不支持绑定 SubMenu 事件） -->
         <Menu
           v-model:selectedKeys="selectedKeys"
           v-model:openKeys="openKeys"
           mode="horizontal"
-          :items="menuItems"
           class="portal-nav"
           @click="handleMenuClick"
-        />
+        >
+          <template v-for="item in menuItems" :key="item.key">
+            <!-- 有子菜单的一级菜单：点标题跳第一个子菜单 -->
+            <SubMenu
+              v-if="item.children?.length"
+              :key="item.key"
+              @title-click="handleTitleClick"
+            >
+              <template #icon><component :is="item.icon" /></template>
+              <template #title>{{ item.label }}</template>
+              <MenuItem
+                v-for="child in item.children"
+                :key="child.key"
+              >
+                <template #icon><component :is="child.icon" /></template>
+                {{ child.label }}
+              </MenuItem>
+            </SubMenu>
+            <!-- 无子菜单的叶子一级菜单：点击直接导航 -->
+            <MenuItem v-else :key="item.key">
+              <template #icon><component :is="item.icon" /></template>
+              {{ item.label }}
+            </MenuItem>
+          </template>
+        </Menu>
       </div>
 
       <!-- 右侧操作区 -->
@@ -170,7 +262,7 @@ function handleLogoClick() {
           <DocIcon class="nav-link-icon" />
           文档
         </a>
-        <a class="nav-link" @click="router.push('/portal/workspace')">
+        <a class="nav-link" @click="handleWorkspace">
           <DashboardIcon class="nav-link-icon" />
           工作台
         </a>
@@ -193,6 +285,22 @@ function handleLogoClick() {
     <!-- 页脚 -->
     <Layout.Footer class="portal-footer">
       <div class="footer-inner mx-auto max-w-7xl">
+        <!-- 服务保障带（4 项横排） -->
+        <div class="footer-guarantee">
+          <div
+            v-for="item in serviceGuarantees"
+            :key="item.title"
+            class="guarantee-item"
+          >
+            <div class="guarantee-icon">
+              <component :is="item.icon" />
+            </div>
+            <div class="guarantee-text">
+              <div class="guarantee-title">{{ item.title }}</div>
+              <div class="guarantee-desc">{{ item.desc }}</div>
+            </div>
+          </div>
+        </div>
         <!-- 品牌区 + 链接区 左右布局 -->
         <div class="footer-main">
           <div class="footer-brand">
@@ -295,13 +403,18 @@ function handleLogoClick() {
 
 <style scoped>
 .portal-layout {
+  /* 100vw 突破容器技巧在有垂直滚动条时会多出滚动条宽度，引发横向滚动条；
+     兜底裁切横向溢出，避免出现横向滚动条 */
+  overflow-x: hidden;
   background: #fff;
 }
 
 .portal-header {
-  position: sticky;
+  position: fixed !important;
   top: 0;
+  left: 0;
   z-index: 100;
+  width: 100%;
   height: 56px;
   padding: 0;
   line-height: 56px;
@@ -349,7 +462,7 @@ function handleLogoClick() {
     border-bottom: 2px solid #1677ff !important;
   }
 
-  :deep(.ant-menu-item .anticon) {
+  :deep(.ant-menu-item .ant-menu-item-icon) {
     font-size: 15px;
     color: inherit;
   }
@@ -375,7 +488,7 @@ function handleLogoClick() {
     border-bottom: 2px solid #1677ff !important;
   }
 
-  :deep(.ant-menu-submenu .anticon) {
+  :deep(.ant-menu-submenu .ant-menu-item-icon) {
     font-size: 15px;
     color: inherit;
   }
@@ -403,7 +516,7 @@ function handleLogoClick() {
     background: #f0f5ff !important;
   }
 
-  .ant-menu-item .anticon {
+  .ant-menu-item .ant-menu-item-icon {
     margin-right: 8px;
     font-size: 14px;
     color: inherit;
@@ -444,6 +557,9 @@ function handleLogoClick() {
 
 .portal-content {
   min-height: calc(100vh - 56px - 200px);
+
+  /* 顶部固定导航栏高度，避免内容被遮挡 */
+  padding-top: 56px;
   background: #f7f8fa;
 }
 
@@ -460,6 +576,47 @@ function handleLogoClick() {
 
 .footer-inner {
   width: 100%;
+}
+
+/* 服务保障带 */
+.footer-guarantee {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  padding-bottom: 32px;
+  margin-bottom: 32px;
+  border-bottom: 1px solid rgb(255 255 255 / 10%);
+}
+
+.guarantee-item {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.guarantee-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  font-size: 20px;
+  color: #4096ff;
+  background: rgb(22 119 255 / 15%);
+  border-radius: 12px;
+}
+
+.guarantee-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.guarantee-desc {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #8c8ca0;
 }
 
 .footer-main {
@@ -541,6 +698,11 @@ function handleLogoClick() {
 }
 
 @media (max-width: 768px) {
+  .footer-guarantee {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+
   .footer-main {
     flex-direction: column;
     gap: 24px;

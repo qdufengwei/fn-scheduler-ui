@@ -15,6 +15,14 @@
     <title>%VITE_APP_TITLE%</title>
     <link rel="icon" href="/favicon.ico" />
     <script>
+      // 禁用浏览器刷新时的滚动位置恢复，避免刷新首页后页面停在中间。
+      // 必须在 head 最早期执行，赶在浏览器原生滚动恢复之前。
+      if ('scrollRestoration' in history) {
+        history.scrollRestoration = 'manual';
+      }
+      window.scrollTo(0, 0);
+    </script>
+    <script>
       // 生产环境下注入百度统计
       if (window._VBEN_ADMIN_PRO_APP_CONF_) {
         var _hmt = _hmt || [];

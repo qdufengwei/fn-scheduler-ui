@@ -49,7 +49,7 @@ export function getAvailableGpuSpecOptions(): GpuSpecOption[] {
         status: node.status,
         systemDisk: node.systemDisk,
         totalGpu: node.totalGpu,
-        unitPrice: Number(node.price || 0),
+        unitPrice: 0,
         usedGpu: node.allocatedGpu,
         value: `${node.id}`,
       };

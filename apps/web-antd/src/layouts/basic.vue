@@ -20,6 +20,7 @@ import { openWindow } from '@vben/utils';
 
 import { $t } from '#/locales';
 import { useAuthStore } from '#/store';
+import { PORTAL_WINDOW_NAME, openOrFocus } from '#/utils/tab';
 import LoginForm from '#/views/_core/authentication/login.vue';
 
 const notifications = ref<NotificationItem[]>([
@@ -176,6 +177,11 @@ function navigateTo(
   }
 }
 
+// 工作台左上角 logo 点击：新标签页打开门户首页，已有同名标签则聚焦不新建
+function handleLogoClick() {
+  openOrFocus('/portal/home', PORTAL_WINDOW_NAME);
+}
+
 watch(
   () => ({
     enable: preferences.app.watermark,
@@ -217,7 +223,10 @@ watch(
 </script>
 
 <template>
-  <BasicLayout @clear-preferences-and-logout="handleLogout">
+  <BasicLayout
+    @clear-preferences-and-logout="handleLogout"
+    @click-logo="handleLogoClick"
+  >
     <template #user-dropdown>
       <UserDropdown
         :avatar

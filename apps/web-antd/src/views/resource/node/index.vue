@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 
@@ -20,191 +20,20 @@ import {
 } from 'ant-design-vue';
 
 import { showNotify, showWarning } from '#/utils/notify';
+import { GPU_MODEL_OPTIONS, memoryOfGpuModel } from '#/mock/gpu-models';
+import { clusterByName } from '#/mock/cluster';
+import { MOCK_NODES, type NodeInfo } from '#/mock/node';
 
-interface NodeRow {
-  allocatedGpu: number;
-  allocationType: string;
-  createTime: string;
-  gpuModel: string;
-  id: number;
-  ipAddress: string;
-  isOnline: boolean;
-  name: string;
-  onlineTime: string;
-  price: number;
-  region: string;
-  status: '就绪' | '未就绪' | '维护中';
-  totalGpu: number;
-}
+type NodeRow = NodeInfo;
+
+// GPU 型号下拉选项（预置型号，统一产品/节点写法）
+const gpuModelOptions = GPU_MODEL_OPTIONS.map((o) => ({
+  label: o.label,
+  value: o.label,
+}));
 
 const loading = ref(false);
-const rows = ref<NodeRow[]>([
-  {
-    id: 1,
-    name: 'gpu-node-01',
-    region: '华东',
-    gpuModel: 'NVIDIA A100-SXM4-80GB',
-    allocatedGpu: 8,
-    totalGpu: 8,
-    allocationType: '整机分配',
-    status: '就绪',
-    createTime: '2025-03-15 10:30:00',
-    ipAddress: '10.0.1.101',
-    isOnline: true,
-    onlineTime: '2025-03-15 11:00:00',
-    price: 28.5,
-  },
-  {
-    id: 2,
-    name: 'gpu-node-02',
-    region: '华东',
-    gpuModel: 'NVIDIA A100-SXM4-80GB',
-    allocatedGpu: 4,
-    totalGpu: 8,
-    allocationType: '弹性分配',
-    status: '就绪',
-    createTime: '2025-03-16 09:15:00',
-    ipAddress: '10.0.1.102',
-    isOnline: true,
-    onlineTime: '2025-03-16 09:30:00',
-    price: 28.5,
-  },
-  {
-    id: 3,
-    name: 'gpu-node-03',
-    region: '华北',
-    gpuModel: 'NVIDIA H100-HBM2E-80GB',
-    allocatedGpu: 0,
-    totalGpu: 8,
-    allocationType: '未出售',
-    status: '未就绪',
-    createTime: '2025-04-01 14:20:00',
-    ipAddress: '10.0.2.101',
-    isOnline: false,
-    onlineTime: '-',
-    price: 42,
-  },
-  {
-    id: 4,
-    name: 'gpu-node-04',
-    region: '华北',
-    gpuModel: 'NVIDIA H100-HBM2E-80GB',
-    allocatedGpu: 2,
-    totalGpu: 8,
-    allocationType: 'MIG分配',
-    status: '就绪',
-    createTime: '2025-04-02 08:45:00',
-    ipAddress: '10.0.2.102',
-    isOnline: true,
-    onlineTime: '2025-04-02 09:00:00',
-    price: 42,
-  },
-  {
-    id: 5,
-    name: 'gpu-node-05',
-    region: '华南',
-    gpuModel: 'NVIDIA A800-SXM4-80GB',
-    allocatedGpu: 4,
-    totalGpu: 8,
-    allocationType: 'vGPU分配',
-    status: '就绪',
-    createTime: '2025-04-10 16:30:00',
-    ipAddress: '10.0.3.101',
-    isOnline: true,
-    onlineTime: '2025-04-10 17:00:00',
-    price: 22,
-  },
-  {
-    id: 6,
-    name: 'gpu-node-06',
-    region: '华东',
-    gpuModel: 'NVIDIA A100-SXM4-80GB',
-    allocatedGpu: 8,
-    totalGpu: 8,
-    allocationType: '整机分配',
-    status: '维护中',
-    createTime: '2025-02-20 11:00:00',
-    ipAddress: '10.0.1.103',
-    isOnline: false,
-    onlineTime: '-',
-    price: 28.5,
-  },
-  {
-    id: 7,
-    name: 'gpu-node-07',
-    region: '华北',
-    gpuModel: 'NVIDIA H100-HBM2E-80GB',
-    allocatedGpu: 6,
-    totalGpu: 8,
-    allocationType: '弹性分配',
-    status: '就绪',
-    createTime: '2025-04-15 13:20:00',
-    ipAddress: '10.0.2.103',
-    isOnline: true,
-    onlineTime: '2025-04-15 13:45:00',
-    price: 42,
-  },
-  {
-    id: 8,
-    name: 'gpu-node-08',
-    region: '华南',
-    gpuModel: 'NVIDIA A800-SXM4-80GB',
-    allocatedGpu: 0,
-    totalGpu: 4,
-    allocationType: '未出售',
-    status: '就绪',
-    createTime: '2025-04-18 09:10:00',
-    ipAddress: '10.0.3.102',
-    isOnline: false,
-    onlineTime: '-',
-    price: 22,
-  },
-  {
-    id: 9,
-    name: 'gpu-node-09',
-    region: '华东',
-    gpuModel: 'NVIDIA A100-SXM4-40GB',
-    allocatedGpu: 3,
-    totalGpu: 4,
-    allocationType: 'MIG分配',
-    status: '就绪',
-    createTime: '2025-05-01 10:00:00',
-    ipAddress: '10.0.1.104',
-    isOnline: true,
-    onlineTime: '2025-05-01 10:30:00',
-    price: 18,
-  },
-  {
-    id: 10,
-    name: 'gpu-node-10',
-    region: '华北',
-    gpuModel: 'NVIDIA H100-HBM2E-80GB',
-    allocatedGpu: 8,
-    totalGpu: 8,
-    allocationType: '整机分配',
-    status: '维护中',
-    createTime: '2025-03-28 15:45:00',
-    ipAddress: '10.0.2.104',
-    isOnline: false,
-    onlineTime: '-',
-    price: 42,
-  },
-  {
-    id: 11,
-    name: 'gpu-node-11',
-    region: '华南',
-    gpuModel: 'NVIDIA A800-SXM4-80GB',
-    allocatedGpu: 2,
-    totalGpu: 8,
-    allocationType: 'vGPU分配',
-    status: '未就绪',
-    createTime: '2025-05-05 08:30:00',
-    ipAddress: '10.0.3.103',
-    isOnline: false,
-    onlineTime: '-',
-    price: 22,
-  },
-]);
+const rows = ref<NodeRow[]>([...MOCK_NODES]);
 const selectedRowKeys = ref<number[]>([]);
 
 const filters = ref({
@@ -217,11 +46,12 @@ const filters = ref({
 
 const allocationTypeOptions = [
   '整机分配',
+  '整机购买',
   '弹性分配',
-  'MIG分配',
-  'vGPU分配',
   '弹性购买',
+  'MIG分配',
   'MIG购买',
+  'vGPU分配',
   'vGPU购买',
   '未出售',
 ];
@@ -300,7 +130,7 @@ const batchOffline = () => {
 const distributionForm = ref({
   cpu: 0,
   memory: 0,
-  mode: '整机分配',
+  mode: '整机分配' as NodeInfo['allocationType'],
   nodeId: undefined as number | undefined,
   sharedStorage: 0,
   spec: '',
@@ -433,6 +263,13 @@ const columns = [
   { title: 'GPU型号', dataIndex: 'gpuModel', key: 'gpuModel', width: 190 },
   { title: '已分配GPU', key: 'allocatedGpu', width: 110 },
   { title: '总GPU', dataIndex: 'totalGpu', key: 'totalGpu', width: 90 },
+  { title: '来源', dataIndex: 'source', key: 'source', width: 90 },
+  {
+    title: '资源类型',
+    dataIndex: 'resourceType',
+    key: 'resourceType',
+    width: 100,
+  },
   {
     title: '分配类型',
     dataIndex: 'allocationType',
@@ -444,7 +281,6 @@ const columns = [
   { title: 'IP地址', dataIndex: 'ipAddress', key: 'ipAddress', width: 120 },
   { title: '是否上架', key: 'isOnline', width: 90 },
   { title: '上架时间', dataIndex: 'onlineTime', key: 'onlineTime', width: 160 },
-  { title: '单价', key: 'price', width: 110 },
   { title: '操作', key: 'action', width: 180, fixed: 'right' as const },
 ];
 
@@ -475,6 +311,108 @@ const [MigDrawer, migDrawerApi] = useVbenDrawer({
   footerClass: 'px-6 py-4',
   class: 'w-[420px]!',
   title: '',
+});
+
+// 新建节点抽屉（自建节点入库）
+const createNodeForm = ref({
+  clusterName: '' as string,
+  cpu: 0,
+  dataDisk: '',
+  gpuCount: 0,
+  gpuMemory: '',
+  gpuModel: '',
+  ipAddress: '',
+  memory: 0,
+  name: '',
+  region: '',
+  resourceType: '容器' as '容器' | '裸金属',
+  systemDisk: '',
+  totalGpu: 0,
+});
+
+const resetCreateNodeForm = () => {
+  createNodeForm.value = {
+    clusterName: '',
+    cpu: 0,
+    dataDisk: '',
+    gpuCount: 0,
+    gpuMemory: '',
+    gpuModel: '',
+    ipAddress: '',
+    memory: 0,
+    name: '',
+    region: '',
+    resourceType: '容器',
+    systemDisk: '',
+    totalGpu: 0,
+  };
+};
+
+const openCreateNode = () => {
+  resetCreateNodeForm();
+  createNodeDrawerApi.open();
+};
+
+// 选 GPU 型号后自动带出显存（同型号显存固定）
+watch(
+  () => createNodeForm.value.gpuModel,
+  (model) => {
+    if (model) {
+      createNodeForm.value.gpuMemory = memoryOfGpuModel(model);
+    }
+  },
+);
+
+const submitCreateNode = () => {
+  const form = createNodeForm.value;
+  if (!form.name.trim()) {
+    showWarning('请填写节点名称');
+    return;
+  }
+  if (!form.ipAddress.trim()) {
+    showWarning('请填写 IP 地址');
+    return;
+  }
+  if (!form.gpuModel.trim()) {
+    showWarning('请选择 GPU 型号');
+    return;
+  }
+  const nextId =
+    rows.value.reduce((max, r) => Math.max(max, r.id), 0) + 1;
+  const clusterName = form.clusterName.trim() || '-';
+  const newNode: NodeRow = {
+    allocatedGpu: 0,
+    allocationType: '未出售',
+    clusterId: clusterByName(clusterName)?.id ?? 0,
+    clusterName,
+    cpu: form.cpu,
+    createTime: new Date().toLocaleString('zh-CN'),
+    dataDisk: form.dataDisk.trim() || '-',
+    gpuMemory: form.gpuMemory.trim() || '-',
+    gpuModel: form.gpuModel.trim(),
+    id: nextId,
+    ipAddress: form.ipAddress.trim(),
+    isOnline: false,
+    memory: form.memory,
+    name: form.name.trim(),
+    onlineTime: '-',
+    region: form.region.trim() || '-',
+    resourceType: form.resourceType,
+    source: '自建',
+    status: '未就绪',
+    systemDisk: form.systemDisk.trim() || '-',
+    totalGpu: form.totalGpu,
+  };
+  rows.value = [...rows.value, newNode];
+  showNotify(`节点 ${newNode.name} 已入库（自建）`);
+  createNodeDrawerApi.close();
+};
+
+const [CreateNodeDrawer, createNodeDrawerApi] = useVbenDrawer({
+  contentClass: 'p-6',
+  footerClass: 'px-6 py-4',
+  class: 'w-[460px]!',
+  title: '新建节点',
 });
 </script>
 
@@ -525,9 +463,8 @@ const [MigDrawer, migDrawerApi] = useVbenDrawer({
     <Card>
       <div class="mb-3 flex items-center justify-between">
         <Space wrap>
-          <Button type="primary" @click="handleDistributionClick">
-            资源分配
-          </Button>
+          <Button type="primary" @click="openCreateNode">新建节点</Button>
+          <Button @click="handleDistributionClick">资源分配</Button>
           <Button @click="batchOnline">批量上架</Button>
           <Button @click="batchOffline">批量下架</Button>
           <Button @click="handleMaintenanceClick">维护</Button>
@@ -556,6 +493,16 @@ const [MigDrawer, migDrawerApi] = useVbenDrawer({
               {{ (record as NodeRow).allocationType }}
             </Tag>
           </template>
+          <template v-else-if="column.key === 'source'">
+            <Tag :color="(record as NodeRow).source === '纳管' ? 'blue' : 'green'">
+              {{ (record as NodeRow).source }}
+            </Tag>
+          </template>
+          <template v-else-if="column.key === 'resourceType'">
+            <Tag :color="(record as NodeRow).resourceType === '容器' ? 'blue' : 'gold'">
+              {{ (record as NodeRow).resourceType }}
+            </Tag>
+          </template>
           <template v-else-if="column.key === 'status'">
             <Tag :color="statusColor[(record as NodeRow).status]">
               {{ (record as NodeRow).status }}
@@ -563,9 +510,6 @@ const [MigDrawer, migDrawerApi] = useVbenDrawer({
           </template>
           <template v-else-if="column.key === 'isOnline'">
             {{ (record as NodeRow).isOnline ? '是' : '否' }}
-          </template>
-          <template v-else-if="column.key === 'price'">
-            ¥{{ Number((record as NodeRow).price || 0).toFixed(2) }} / 时
           </template>
           <template v-else-if="column.key === 'action'">
             <Space :size="0">
@@ -648,7 +592,7 @@ const [MigDrawer, migDrawerApi] = useVbenDrawer({
           <Select
             v-model:value="distributionForm.mode"
             :options="
-              ['整机分配', '弹性分配', 'MIG实例分配', 'vGPU实例分配'].map(
+              ['整机分配', '弹性分配', 'MIG分配', 'vGPU分配'].map(
                 (x) => ({ label: x, value: x }),
               )
             "
@@ -733,5 +677,96 @@ const [MigDrawer, migDrawerApi] = useVbenDrawer({
         </Space>
       </template>
     </MigDrawer>
+
+    <CreateNodeDrawer>
+      <Form layout="vertical" :model="createNodeForm">
+        <FormItem label="节点名称" required>
+          <Input
+            v-model:value="createNodeForm.name"
+            placeholder="请输入节点名称"
+          />
+        </FormItem>
+        <FormItem label="IP 地址" required>
+          <Input
+            v-model:value="createNodeForm.ipAddress"
+            placeholder="如 10.0.1.101"
+          />
+        </FormItem>
+        <FormItem label="区域">
+          <Input
+            v-model:value="createNodeForm.region"
+            placeholder="如 华东"
+          />
+        </FormItem>
+        <FormItem label="所属集群">
+          <Input
+            v-model:value="createNodeForm.clusterName"
+            placeholder="可留空，留空则不归属集群"
+          />
+        </FormItem>
+        <FormItem label="GPU 型号" required>
+          <Select
+            v-model:value="createNodeForm.gpuModel"
+            :options="gpuModelOptions"
+            show-search
+            placeholder="请选择 GPU 型号"
+          />
+        </FormItem>
+        <FormItem label="GPU 数量">
+          <InputNumber
+            v-model:value="createNodeForm.totalGpu"
+            :min="0"
+            style="width: 100%"
+          />
+        </FormItem>
+        <FormItem label="显存">
+          <Input v-model:value="createNodeForm.gpuMemory" placeholder="选型号后自动带出，可修改" />
+        </FormItem>
+        <FormItem label="CPU(核)">
+          <InputNumber
+            v-model:value="createNodeForm.cpu"
+            :min="0"
+            style="width: 100%"
+          />
+        </FormItem>
+        <FormItem label="内存(GiB)">
+          <InputNumber
+            v-model:value="createNodeForm.memory"
+            :min="0"
+            style="width: 100%"
+          />
+        </FormItem>
+        <FormItem label="系统盘">
+          <Input
+            v-model:value="createNodeForm.systemDisk"
+            placeholder="如 40GB"
+          />
+        </FormItem>
+        <FormItem label="数据盘">
+          <Input
+            v-model:value="createNodeForm.dataDisk"
+            placeholder="如 500GB"
+          />
+        </FormItem>
+        <FormItem label="资源类型" required>
+          <Select
+            v-model:value="createNodeForm.resourceType"
+            :options="[
+              { label: '容器', value: '容器' },
+              { label: '裸金属', value: '裸金属' },
+            ]"
+          />
+        </FormItem>
+      </Form>
+      <div class="mb-4 rounded bg-gray-50 p-3 text-xs text-gray-500">
+        来源将自动标记为「自建」，初始状态为未就绪、未上架、未出售，需完成规格定义与定价后才能在市场出售。
+      </div>
+      <template #footer>
+        <Space>
+          <Button @click="createNodeDrawerApi.close()">取消</Button>
+          <Button type="primary" @click="submitCreateNode">确认入库</Button>
+        </Space>
+      </template>
+    </CreateNodeDrawer>
   </div>
 </template>

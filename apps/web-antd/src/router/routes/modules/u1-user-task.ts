@@ -3,7 +3,7 @@ import type { RouteRecordRaw } from 'vue-router';
 const routes: RouteRecordRaw[] = [
   {
     meta: {
-      authority: ['user'],
+      authority: ['user', 'admin'],
       icon: 'lucide:list-todo',
       order: 2,
       title: '任务中心',
