@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { Plus } from '@vben/icons';
@@ -9,6 +9,7 @@ import {
   Form,
   FormItem,
   Input,
+  Pagination,
   Popconfirm,
   Space,
   Table,
@@ -19,6 +20,8 @@ import ListPageLayout from '#/components/business/list-page-layout.vue';
 import { showNotify } from '#/utils/notify';
 
 const keyword = ref('');
+const currentPage = ref(1);
+const pageSize = ref(10);
 const selectedRowKeys = ref<number[]>([]);
 const form = ref({ user: '', email: '', role: '算法用户' });
 
@@ -97,22 +100,6 @@ const rows = ref([
   },
 ]);
 
-// 租户别名映射
-const TENANT_ALIAS: Record<string, string> = {
-  test01: '研发部门',
-  'ai-lab': 'AI 实验室',
-  'research-center': '研究中心',
-  'data-team': '数据团队',
-  'cv-lab': 'CV 实验室',
-};
-
-const aliasOfTenant = (tenant: string): string => TENANT_ALIAS[tenant] ?? tenant;
-
-// 筛选后的数据
-const filteredRows = computed(() => {
-  return rows.value.filter((r) => !keyword.value || r.user.includes(keyword.value));
-});
-
 function handleSelectionChange(keys: Array<number | string>) {
   selectedRowKeys.value = keys.map(Number);
 }
@@ -123,121 +110,130 @@ const [CreateDrawer, createDrawerApi] = useVbenDrawer({
   class: 'w-[420px]!',
   title: '添加用户',
 });
-
-function handleAddUser() {
-  createDrawerApi.open();
-}
-
-function handleSave() {
-  showNotify('添加用户成功（原型）');
-  createDrawerApi.close();
-}
 </script>
 
 <template>
-  <ListPageLayout>
-    <template #filters>
-      <div class="flex flex-wrap items-center gap-4">
-        <Input
-          v-model:value="keyword"
-          placeholder="请输入用户"
-          style="width: 220px"
-          allow-clear
+  <div>
+    <ListPageLayout>
+      <template #filters>
+        <div class="flex flex-wrap items-center gap-4">
+          <Input
+            v-model:value="keyword"
+            placeholder="请输入用户"
+            style="width: 220px"
+          />
+        </div>
+      </template>
+
+      <template #filterActions>
+        <Space>
+          <Button type="primary">筛选</Button>
+          <Button @click="keyword = ''">重置</Button>
+        </Space>
+      </template>
+
+      <template #toolbar>
+        <Button type="primary" @click="createDrawerApi.open()">
+          <template #icon><Plus class="size-4" /></template>
+          添加用户
+        </Button>
+        <Button
+          :disabled="selectedRowKeys.length === 0"
+          @click="showNotify('开始绑定支付方式')"
+        >
+          支付方式绑定
+        </Button>
+        <Button @click="showNotify('刷新成功')">刷新</Button>
+      </template>
+
+      <Table
+        row-key="id"
+        :data-source="rows.filter((r) => !keyword || r.user.includes(keyword))"
+        :pagination="false"
+        :columns="[
+          { title: '用户', dataIndex: 'user' },
+          { title: '角色', dataIndex: 'role' },
+          { title: '状态', dataIndex: 'status' },
+          { title: '租户/别名', dataIndex: 'tenant' },
+          { title: '邮箱', dataIndex: 'email' },
+          { title: '创建时间', dataIndex: 'created' },
+          { title: '操作', dataIndex: 'action' },
+        ]"
+        :row-selection="{ selectedRowKeys, onChange: handleSelectionChange }"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.dataIndex === 'user'">
+            <a class="text-blue-600 hover:text-blue-700">{{ record.user }}</a>
+          </template>
+          <template v-if="column.dataIndex === 'role'">
+            <Tag
+              :color="record.role === '租户管理员' ? 'blue' : 'default'"
+              class="rounded-full"
+            >
+              {{ record.role }}
+            </Tag>
+          </template>
+          <template v-if="column.dataIndex === 'status'">
+            <Tag color="success" class="rounded-full">{{ record.status }}</Tag>
+          </template>
+          <template v-if="column.dataIndex === 'tenant'">
+            <div class="flex flex-col gap-0.5">
+              <span>{{ record.tenant }}</span>
+              <span class="text-xs text-gray-400">{{ record.tenant }}</span>
+            </div>
+          </template>
+          <template v-if="column.dataIndex === 'action'">
+            <Space :size="0">
+              <a @click="showNotify(`编辑用户 ${record.user}`)">编辑</a>
+              <Popconfirm
+                title="确认重置密码？"
+                @confirm="showNotify(`已重置用户 ${record.user} 密码`)"
+              >
+                <a>修改密码</a>
+              </Popconfirm>
+            </Space>
+          </template>
+        </template>
+      </Table>
+
+      <div class="fn-list-pagination flex items-center justify-end">
+        <Pagination
+          v-model:current="currentPage"
+          v-model:page-size="pageSize"
+          :total="rows.length"
+          :show-size-changer="true"
+          :show-quick-jumper="true"
+          :page-size-options="['10', '20', '50', '100']"
         />
       </div>
-    </template>
+    </ListPageLayout>
 
-    <template #filterActions>
-      <Space>
-        <Button type="primary">筛选</Button>
-        <Button @click="keyword = ''">重置</Button>
-      </Space>
-    </template>
-
-    <template #toolbar>
-      <Button type="primary" @click="handleAddUser">
-        <template #icon><Plus class="size-4" /></template>
-        添加用户
-      </Button>
-      <Button
-        :disabled="selectedRowKeys.length === 0"
-        @click="showNotify('开始绑定支付方式')"
-      >
-        支付方式绑定
-      </Button>
-      <Button @click="showNotify('刷新成功')">刷新</Button>
-    </template>
-
-    <Table
-      row-key="id"
-      :data-source="filteredRows"
-      :pagination="{ pageSize: 10, showSizeChanger: true }"
-      :columns="[
-        { title: '用户', dataIndex: 'user' },
-        { title: '角色', dataIndex: 'role' },
-        { title: '状态', dataIndex: 'status' },
-        { title: '租户/别名', dataIndex: 'tenant' },
-        { title: '邮箱', dataIndex: 'email' },
-        { title: '创建时间', dataIndex: 'created' },
-        { title: '操作', dataIndex: 'action' },
-      ]"
-      :row-selection="{ selectedRowKeys, onChange: handleSelectionChange }"
-    >
-      <template #bodyCell="{ column, record }">
-        <template v-if="column.dataIndex === 'user'">
-          <a class="text-blue-600 hover:text-blue-700">{{ record.user }}</a>
-        </template>
-        <template v-else-if="column.dataIndex === 'role'">
-          <Tag
-            :color="record.role === '租户管理员' ? 'blue' : 'default'"
-            class="rounded-full"
+    <CreateDrawer>
+      <Form layout="vertical" :model="form">
+        <FormItem label="用户" required>
+          <Input v-model:value="form.user" placeholder="请输入用户名" />
+        </FormItem>
+        <FormItem label="邮箱" required>
+          <Input v-model:value="form.email" placeholder="请输入邮箱" />
+        </FormItem>
+        <FormItem label="角色" required>
+          <Input v-model:value="form.role" placeholder="请输入角色" />
+        </FormItem>
+      </Form>
+      <template #footer>
+        <Space>
+          <Button @click="createDrawerApi.close()">取消</Button>
+          <Button
+            type="primary"
+            @click="
+              showNotify('添加成功');
+              createDrawerApi.close();
+            "
           >
-            {{ record.role }}
-          </Tag>
-        </template>
-        <template v-else-if="column.dataIndex === 'status'">
-          <Tag color="success" class="rounded-full">{{ record.status }}</Tag>
-        </template>
-        <template v-else-if="column.dataIndex === 'tenant'">
-          <div class="flex flex-col gap-0.5">
-            <span class="font-medium">{{ record.tenant }}</span>
-            <span class="text-xs text-gray-400">{{ aliasOfTenant(record.tenant) }}</span>
-          </div>
-        </template>
-        <template v-else-if="column.dataIndex === 'action'">
-          <Space :size="0">
-            <a @click="showNotify(`编辑用户 ${record.user}`)">编辑</a>
-            <Popconfirm
-              title="确认重置密码？"
-              @confirm="showNotify(`已重置用户 ${record.user} 密码`)"
-            >
-              <a>修改密码</a>
-            </Popconfirm>
-          </Space>
-        </template>
+            确认
+          </Button>
+        </Space>
       </template>
-    </Table>
-
-    <template #append-footer>
-      <CreateDrawer>
-        <Form layout="vertical" :model="form">
-          <FormItem label="用户" required>
-            <Input v-model:value="form.user" placeholder="请输入用户名" />
-          </FormItem>
-          <FormItem label="邮箱" required>
-            <Input v-model:value="form.email" placeholder="请输入邮箱" />
-          </FormItem>
-          <FormItem label="角色" required>
-            <Input v-model:value="form.role" placeholder="请输入角色" />
-          </FormItem>
-        </Form>
-        <template #footer>
-          <Space>
-            <Button @click="createDrawerApi.close()">取消</Button>
-            <Button type="primary" @click="handleSave">确认</Button>
-          </Space>
-        </template>
-      </CreateDrawer>
-    </template>
-  </ListPageLayout>
+    </CreateDrawer>
+  </div>
 </template>
