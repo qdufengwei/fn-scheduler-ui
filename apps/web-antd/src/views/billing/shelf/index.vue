@@ -273,7 +273,7 @@ const saveEditName = () => {
               title="停用后产品将从市场消失，确认？"
               @confirm="confirmOffShelf(record as ProductInfo)"
             >
-              <Switch :checked="true" size="small" />
+              <Switch :checked="record.onShelf" size="small" />
             </Popconfirm>
             <Switch
               v-else-if="record.priced && !record.onShelf"

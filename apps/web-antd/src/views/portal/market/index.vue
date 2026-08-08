@@ -360,6 +360,28 @@ function confirmPurchase() {
     );
     const cardPerSet = spec.gpuCount;
     const nodeIds: number[] = [];
+
+    // 购买前先检查总容量是否足够，避免扣减后才发现不足
+    let totalAvailable = 0;
+    for (const n of nodes.value) {
+      if (
+        !matchedNodes.has(n) ||
+        n.status !== '就绪' ||
+        !n.isOnline ||
+        n.allocationType === '整机分配' ||
+        n.allocationType === '整机购买'
+      )
+        continue;
+      totalAvailable += Math.floor(
+        Math.max(0, n.totalGpu - n.allocatedGpu) / cardPerSet,
+      );
+    }
+
+    if (totalAvailable < sets) {
+      message.warning(`可用容量不足（剩余${totalAvailable}套，需要${sets}套）`);
+      return;
+    }
+
     let remainingSets = sets;
     const updatedNodes = nodes.value.map((n) => {
       if (!matchedNodes.has(n) || remainingSets <= 0) return n;
@@ -377,14 +399,7 @@ function confirmPurchase() {
       };
     });
     nodes.value = updatedNodes;
-
-    // 容量不足防御：实际分配套数不足时中止购买，避免订单数据与资源不一致
-    const allocatedSets = sets - remainingSets;
-    if (allocatedSets <= 0) {
-      message.warning('可用容量不足，无法购买');
-      return;
-    }
-    const actualSets = allocatedSets;
+    const actualSets = sets; // 容量已检查，实际套数=请求套数
 
     const order: OrderInfo = {
       id: genOrderId(),

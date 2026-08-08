@@ -229,10 +229,10 @@ const innerColumns = [
 // 是否可释放：仅使用中可释放
 const canRelease = (r: UserResource) => r.resourceStatus === '使用中';
 
-// 释放资源
+// 释放资源：修改 orders 源数据（resourceRows 是从 orders 派生的）
 const releaseResource = (r: UserResource) => {
-  resourceRows.value = resourceRows.value.map((item) =>
-    item.id === r.id ? { ...item, resourceStatus: '已释放' } : item,
+  orders.value = orders.value.map((o) =>
+    o.id === r.id ? { ...o, resourceStatus: '已释放' as const } : o,
   );
   message.success(`资源 ${r.specName} 已释放`);
 };
